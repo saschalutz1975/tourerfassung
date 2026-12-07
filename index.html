@@ -137,7 +137,7 @@ html.admin .bar,html.admin body::before{background:#7f1111}
 html.admin .bar{border-bottom-color:#ff5252}
 html.admin .bar .title{color:#fff}
 html.admin .bar .danger{background:#fff;color:#7f1111}
-html.admin main > .hint,html.admin main > button.link,html.admin section > button.link,html.admin #csvFallback .hint,html.admin #btnCsvText,html.admin #exportHint,html.admin #storageHint{color:#fff}
+html.admin main > .hint,html.admin main > button.link,html.admin section > button.link,html.admin #csvFallback .hint,html.admin #btnCsvText,html.admin #btnCsvTextSchlaf,html.admin #exportHint,html.admin #storageHint{color:#fff}
 @media (prefers-color-scheme: dark){
   html.admin body{background:#5a1010}
   html.admin .bar,html.admin body::before{background:#3d0a0a}
@@ -155,6 +155,30 @@ html.admin body::after{display:none}
 @media (max-width:350px){.bar .title{display:none}.logos{margin-right:auto}.logos img{height:18px}.bar{padding-left:8px;padding-right:8px}.bar-btn{padding:8px}}
 .cfg-group{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
 html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);overflow-y:auto}
+.modal[hidden]{display:none}
+.modal-box{width:100%;max-width:340px;background:var(--card);color:var(--text);border:4px solid #d32f2f;border-radius:16px;padding:14px 14px 14px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:modalpop .18s ease-out}
+.modal-icon{font-size:40px;line-height:1;color:#d32f2f}
+.modal-title{font-size:1.4rem;font-weight:800;letter-spacing:.08em;color:#d32f2f;margin:2px 0 8px}
+.modal-box p{font-size:1rem;line-height:1.35;font-weight:600;margin:0 0 12px}
+.modal-actions{display:flex;flex-direction:column;gap:8px}
+.modal-actions button{width:100%;min-height:44px;font-size:1rem}
+.modal-box button.danger{background:#d32f2f;color:#fff}
+@keyframes modalpop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion: reduce){.modal-box{animation:none}}
+li.note{border:3px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:10px}
+li.note:first-child{margin-top:0}
+li.note-rot{border-color:var(--danger)}
+li.note-gruen{border-color:var(--ok)}
+li.note-blau{border-color:var(--accent)}
+.note-text{white-space:pre-wrap;word-wrap:break-word;font-weight:600}
+.note-meta{color:var(--muted);font-size:.8rem;margin-top:2px}
+li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6px}
+#noteForm{margin-top:10px}
+#noteText{min-height:90px}
+.logview{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;line-height:1.35;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;max-height:55vh;overflow:auto;margin-top:8px}
+.logview .lw{color:var(--warn);font-weight:700}
+.logview .le{color:var(--danger);font-weight:700}
 </style>
 </head>
 <body>
@@ -176,7 +200,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
   <!-- Startseite -->
   <section id="viewStart">
     <div id="backupOffer" class="card confirm" hidden>
-      <p><b>Sicherung empfohlen.</b> Seit der letzten Sicherung gibt es neue oder abgeschlossene Touren. Die Daten liegen nur in diesem Browser.</p>
+      <p><b>Sicherung empfohlen.</b> Seit der letzten Sicherung gibt es neue oder abgeschlossene Touren, Schlafsäcke oder Notizen. Die Daten liegen nur in diesem Browser.</p>
       <div class="actions" style="margin-top:0">
         <button type="button" id="btnBackupLater">Später</button>
         <button type="button" id="btnBackupOffer" class="primary">Sicherung speichern</button>
@@ -190,7 +214,41 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       <h2 id="tourListTitle">Bisherige Touren</h2>
       <ul id="tourList"></ul>
     </div>
+    <button type="button" id="btnSchlaf" class="export" style="margin-bottom:10px">Schlafsack erfassen</button>
     <button type="button" id="btnConfig" class="export" style="margin-bottom:14px">Konfiguration</button>
+  </section>
+
+  <!-- Schlafsack erfassen -->
+  <section id="viewSchlaf" hidden>
+    <div class="card">
+      <h2>Schlafsack erfassen</h2>
+      <div class="row">
+        <div><label for="sDatum" data-tip="Datum der Ausgabe. Vorbelegt mit heute, änderbar.">Datum</label><input id="sDatum" type="date"></div>
+        <div><label for="sUhrzeit" data-tip="Uhrzeit der Ausgabe. Vorbelegt mit der aktuellen Zeit, änderbar.">Uhrzeit</label><input id="sUhrzeit" type="time"></div>
+      </div>
+      <label for="sName" data-tip="Name der Person, die den Schlafsack erhält.">Name</label>
+      <input id="sName" type="text" autocomplete="off">
+      <div class="actions" id="schlafActions">
+        <button type="button" id="btnSchlafAbbruch">Abbruch</button>
+        <button type="button" id="btnSchlafSpeichern" class="primary">Speichern</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="schlafTitle">Zuletzt erfasst</h2>
+      <ul id="schlafList"></ul>
+      <button type="button" id="btnSchlafBackup" class="export" style="margin-top:10px">Schlafsack-Sicherung speichern</button>
+    </div>
+    <div id="schlafDup" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="schlafDupTitle" aria-describedby="schlafDupText" hidden>
+      <div class="modal-box">
+        <div class="modal-icon" aria-hidden="true">⚠</div>
+        <div id="schlafDupTitle" class="modal-title">ACHTUNG</div>
+        <p id="schlafDupText"></p>
+        <div class="modal-actions">
+          <button type="button" id="btnSchlafDupNein" class="primary">Zurück</button>
+          <button type="button" id="btnSchlafDupJa" class="danger">Trotzdem speichern</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- Aktive Tour -->
@@ -203,8 +261,14 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       <div id="tourAdmin" hidden><button type="button" id="btnDelTourActive" class="danger" style="margin-top:10px">Tour löschen</button></div>
     </div>
 
+    <div id="tourPrevNotes" class="card notecard" hidden>
+      <h2 id="prevTitle">Aus vorherigen Touren</h2>
+      <ul id="prevList"></ul>
+    </div>
+
+
     <div id="endConfirm" class="card confirm" hidden>
-      <p>Tour jetzt abschließen? Das Tourende wird mit der aktuellen Uhrzeit gespeichert. Danach startet die Sicherung der Daten (abschaltbar unter Konfiguration → Sicherung).</p>
+      <p id="endConfirmText">Tour jetzt abschließen? Das Tourende wird mit der aktuellen Uhrzeit gespeichert. Danach startet die Sicherung der Daten (abschaltbar unter Konfiguration → Sicherung).</p>
       <div class="actions" style="margin-top:0">
         <button type="button" id="btnEndeNein">Zurück</button>
         <button type="button" id="btnEndeJa" class="danger">Tour abschließen</button>
@@ -260,6 +324,23 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     </div>
 
     <div class="card">
+      <h2>Notiz für die nächste Schicht</h2>
+      <button type="button" id="btnNoteNew" class="export">Notiz für die nächste Schicht schreiben</button>
+      <div id="noteForm" hidden>
+        <label for="noteText" data-tip="Nachricht an die nachfolgende Tour. Sie sieht die Notiz ganz oben und setzt sie auf erledigt.">Notiz</label>
+        <textarea id="noteText"></textarea>
+        <label for="noteVon" data-tip="Optional: Name der Person, die die Notiz schreibt.">Von (optional)</label>
+        <input id="noteVon" type="text" autocomplete="off">
+        <div class="actions">
+          <button type="button" id="btnNoteAbbruch">Abbruch</button>
+          <button type="button" id="btnNoteSpeichern" class="primary">Speichern</button>
+        </div>
+      </div>
+      <h2 id="ownTitle" style="margin-top:14px" hidden>Deine Notizen an die nächste Schicht</h2>
+      <ul id="ownList"></ul>
+    </div>
+
+    <div class="card">
       <h2 id="entryListTitle">Einträge dieser Tour</h2>
       <ul id="entryList"></ul>
     </div>
@@ -270,16 +351,24 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     <button type="button" id="btnConfigZurueck" class="link">← Zurück</button>
 
     <div id="cfgMenu">
-      <button type="button" id="btnCfgAusgabe" class="export" style="margin-bottom:10px">Auswahlliste „Ausgabe von:“</button>
-      <button type="button" id="btnCfgBusart" class="export" style="margin-bottom:10px" hidden>Busart je Monat</button>
-      <button type="button" id="btnCfgZaehler" class="export" style="margin-bottom:10px" hidden>Tourzähler</button>
+      <button type="button" id="btnCfgStamm" class="export" style="margin-bottom:10px" hidden>Stammdaten</button>
+      <button type="button" id="btnCfgUsers" class="export" style="margin-bottom:10px" hidden>Benutzerverwaltung</button>
+      <button type="button" id="btnCfgNotes" class="export" style="margin-bottom:10px">Gelesene Notizen</button>
       <div class="cfg-group">
         <button type="button" id="btnCfgBackup" class="export" style="margin-bottom:10px">Sicherung</button>
         <button type="button" id="btnCfgExport" class="export" style="margin-bottom:10px" hidden>Export</button>
+        <button type="button" id="btnCfgLog" class="export" style="margin-bottom:10px">Protokoll</button>
       </div>
       <div class="cfg-group">
         <button type="button" id="btnCfgAdmin" class="export">Admin-Modus</button>
       </div>
+    </div>
+
+    <div id="cfgStamm" hidden>
+      <h2>Stammdaten</h2>
+      <button type="button" id="btnCfgBusart" class="export" style="margin-bottom:10px">Busart je Monat</button>
+      <button type="button" id="btnCfgZaehler" class="export" style="margin-bottom:10px">Tourzähler</button>
+      <button type="button" id="btnCfgAusgabe" class="export" style="margin-bottom:10px">Auswahlliste „Ausgabe von:“</button>
     </div>
 
     <div id="cfgAusgabe" hidden>
@@ -298,18 +387,38 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       </div>
     </div>
 
+    <div id="cfgNotes" hidden>
+      <div class="card notecard">
+        <h2 id="doneTitle">Gelesene Notizen</h2>
+        <ul id="doneList"></ul>
+      </div>
+    </div>
+
+    <div id="cfgLog" hidden>
+      <div class="card">
+        <h2>Protokoll</h2>
+        <div class="hint">Das erweiterte Protokoll hält Starts, Touren, Einträge, Notizen, Schlafsäcke, Sicherungen, Exporte, Anmeldungen und Fehler fest (ohne Namen und Freitexte, höchstens 1000 Zeilen). Es liegt getrennt von den Tourdaten, ist zusätzlich in einer zweiten Browser-Datenbank gespiegelt und bleibt beim Leeren des Caches und beim Einlesen einer Sicherung erhalten. Beim Löschen aller Websitedaten geht es verloren; speichere es dafür als Datei.</div>
+        <label for="logFilter">Anzeige</label>
+        <select id="logFilter"><option value="alle">Alle Einträge</option><option value="warn">Nur Warnungen und Fehler</option></select>
+        <div id="logInfo" class="hint"></div>
+        <div id="logView" class="logview" tabindex="0"></div>
+        <button type="button" id="btnLogSave" class="primary export" style="margin-top:10px">Protokoll als Datei speichern</button>
+        <button type="button" id="btnLogClear" class="danger export" style="margin-top:8px" hidden>Protokoll leeren (Admin)</button>
+      </div>
+    </div>
     <div id="cfgBackup" hidden>
       <div class="card">
         <h2>Sicherung</h2>
-        <div class="hint">Speichert alle Touren, Einträge und Einstellungen in einer Datei (JSON). Mit dieser Datei lassen sich die Daten auf diesem oder einem anderen Gerät wieder einlesen. Für die Auswertung gibt es weiterhin den CSV-Export.</div>
+        <div class="hint">Speichert Touren, Einträge, Notizen und Einstellungen in einer Datei und die Schlafsäcke in einer zweiten Datei (jeweils JSON). Mit diesen Dateien lassen sich die Daten auf diesem oder einem anderen Gerät wieder einlesen. Für die Auswertung gibt es weiterhin den CSV-Export.</div>
         <div id="backupInfo" class="hint" style="margin-top:6px"></div>
         <label style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="checkbox" id="chkAutoBackup" style="width:auto;margin:0"> <span>Beim Abschließen einer Tour automatisch eine Sicherung speichern</span></label>
-        <button type="button" id="btnBackupSave" class="primary export" style="margin-top:10px">Sicherung speichern</button>
+        <button type="button" id="btnBackupSave" class="primary export" style="margin-top:10px">Sicherung speichern (Touren und Schlafsäcke)</button>
+        <button type="button" id="btnBackupSchlaf" class="export" style="margin-top:8px">Nur Schlafsack-Sicherung speichern</button>
       </div>
       <div class="card">
         <h2>Sicherung einlesen</h2>
-        <div class="hint">Ersetzt alle Daten auf diesem Gerät durch den Inhalt der Sicherungsdatei. Der bisherige Stand bleibt zusätzlich im Browser-Speicher erhalten.</div>
-        <input id="fileRestore" type="file" accept=".json,application/json" style="margin-top:8px">
+        <div class="hint">Ersetzt die Daten auf diesem Gerät durch den Inhalt der Sicherungsdatei(en). Beide Dateien können gemeinsam ausgewählt werden; eine einzelne Datei ersetzt nur ihren Teil. Der bisherige Stand bleibt zusätzlich im Browser-Speicher erhalten.</div>
+        <input id="fileRestore" type="file" multiple accept=".json,application/json" style="margin-top:8px">
         <div id="restoreMsg" class="hint warn"></div>
         <div id="restoreConfirm" class="confirm" hidden>
           <p id="restoreText"></p>
@@ -332,7 +441,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     <div id="cfgAdmin" hidden>
       <div class="card" id="admLogin">
         <h2>Admin-Modus</h2>
-        <div class="hint">Mit dem Admin-Modus kannst du Touren und Einträge löschen. Er endet beim Abmelden oder beim Neuladen der Seite.</div>
+        <div class="hint">Mit dem Admin-Modus kannst du Touren, Einträge, Schlafsäcke und Notizen löschen und Benutzer verwalten. Er endet beim Abmelden oder beim Neuladen der Seite.</div>
         <label for="admUser">Benutzername</label>
         <input id="admUser" type="text" autocomplete="off" autocapitalize="off" autocorrect="off">
         <label for="admPass">Passwort</label>
@@ -342,8 +451,30 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       </div>
       <div class="card" id="admOn" hidden>
         <h2>Admin-Modus ist aktiv</h2>
+        <div id="admWho" class="hint" style="margin-bottom:6px"></div>
         <div class="hint">In der laufenden Tour und in den Tourdetails erscheinen jetzt Löschen-Buttons. Gelöschte Tour-Nummern werden nicht automatisch neu vergeben, das kannst du in der Konfiguration unter „Tourzähler“ ändern. Der Export steht nur im Admin-Modus zur Verfügung, und zwar in der Konfiguration unter „Export“, sobald alle Touren abgeschlossen sind. Auch die Busart je Monat lässt sich nur im Admin-Modus bearbeiten.</div>
         <button type="button" id="btnAdmLogout" class="export" style="margin-top:10px">Abmelden</button>
+      </div>
+    </div>
+    <div id="cfgUsers" hidden>
+      <div class="card">
+        <h2>Admin-Benutzer</h2>
+        <div class="hint">Alle hier angelegten Benutzer können den Admin-Modus einschalten. Der Master-Zugang ist fest eingebaut und kann hier nicht geändert oder gelöscht werden.</div>
+        <ul id="userList"></ul>
+      </div>
+      <div class="card">
+        <h2 id="userFormTitle">Neuer Admin-Benutzer</h2>
+        <label for="uName">Name</label>
+        <input id="uName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off">
+        <label for="uPass" id="uPassLabel">Passwort (mindestens 6 Zeichen)</label>
+        <input id="uPass" type="password" autocomplete="new-password">
+        <label for="uBem">Bemerkung</label>
+        <input id="uBem" type="text" autocomplete="off">
+        <div id="uMsg" class="hint warn"></div>
+        <div class="actions">
+          <button type="button" id="btnUserAbbruch" hidden>Abbruch</button>
+          <button type="button" id="btnUserSpeichern" class="primary">Speichern</button>
+        </div>
       </div>
     </div>
     <div id="cfgZaehler" hidden>
@@ -356,7 +487,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     <div id="cfgExport" hidden>
       <div class="card">
         <h2>Export</h2>
-        <div class="hint">Exportiert alle Touren als CSV-Datei. Der Export ist möglich, sobald alle Touren abgeschlossen sind.</div>
+        <div class="hint">„Export Tour“ exportiert alle Touren als CSV-Datei und ist möglich, sobald alle Touren abgeschlossen sind. „Export Schlafsäcke“ exportiert alle erfassten Schlafsäcke (Datum, Uhrzeit, Name) als eigene CSV-Datei.</div>
       </div>
   <div id="exportWarn" class="card confirm" hidden>
     <p><b>Export nicht möglich.</b> Es sind noch nicht alle Touren abgeschlossen. Bitte schließe zuerst folgende Tour(en) ab (Button „Tour beenden“ in der Leiste):</p>
@@ -365,8 +496,11 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
   </div>
 
   <div id="exportHint" class="hint" style="text-align:center" hidden>Der Export ist verfügbar, sobald alle Touren abgeschlossen sind.</div>
-  <button type="button" id="btnExport" class="export">Export</button>
+  <button type="button" id="btnExport" class="export">Export Tour</button>
   <button type="button" id="btnCsvText" class="link" style="display:block;margin:6px auto 0">CSV als Text anzeigen</button>
+
+  <button type="button" id="btnExportSchlaf" class="export" style="margin-top:14px" hidden>Export Schlafsäcke</button>
+  <button type="button" id="btnCsvTextSchlaf" class="link" style="display:block;margin:6px auto 0" hidden>CSV als Text anzeigen</button>
   <div id="csvFallback">
     <div class="hint">CSV-Text zum Kopieren und Einfügen in eine Datei:</div>
     <textarea id="csvText" readonly></textarea>
@@ -387,6 +521,10 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       </div>
       <div id="detailAdmin" hidden><button type="button" id="btnDelTourDetail" class="danger" style="margin-top:10px">Tour löschen</button></div>
     </div>
+    <div class="card" id="detailNotes" hidden>
+      <h2 id="detailNotesTitle">Notizen</h2>
+      <ul id="detailNotesList"></ul>
+    </div>
     <div class="card">
       <h2 id="detailTitle">Einträge</h2>
       <ul id="detailList"></ul>
@@ -405,6 +543,69 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
   var readOnly = false;
   var loadNotice = "";
   var $ = function(id){ return document.getElementById(id); };
+  // ---------- Protokoll (Log) ----------
+  // Liegt getrennt von den Tourdaten (eigener Schlüssel), wird zusätzlich in IndexedDB gespiegelt
+  // und bleibt beim Leeren des Caches und beim Einlesen einer Sicherung erhalten. Keine Namen, keine Freitexte.
+  var APPVER = "2.25";
+  var LOGKEY = KEY + "_log", LOGMAX = 1000;
+  var logArr = [], idbTimer = null, logWasLost = false;
+  function stampSek(){
+    var d = new Date();
+    return pad(d.getDate(),2) + "." + pad(d.getMonth()+1,2) + "." + d.getFullYear() + " " + pad(d.getHours(),2) + ":" + pad(d.getMinutes(),2) + ":" + pad(d.getSeconds(),2);
+  }
+  function logSave(){
+    try{ localStorage.setItem(LOGKEY, JSON.stringify(logArr)); }catch(e){}
+    clearTimeout(idbTimer);
+    idbTimer = setTimeout(function(){
+      idbOpen(function(db){
+        if(!db) return;
+        try{ db.transaction("kv", "readwrite").objectStore("kv").put(logArr, "log"); }catch(e){}
+      });
+    }, 400);
+  }
+  function log(kind, msg){
+    logArr.push({ t: stampSek(), k: kind, m: String(msg) });
+    if(logArr.length > LOGMAX) logArr.splice(0, logArr.length - LOGMAX);
+    logSave();
+    try{ if(typeof renderLog === "function") renderLog(); }catch(e){}
+  }
+  function idbOpen(cb){
+    try{
+      var r = indexedDB.open("tourapp_log", 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore("kv"); };
+      r.onsuccess = function(){ cb(r.result); };
+      r.onerror = function(){ cb(null); };
+    }catch(e){ cb(null); }
+  }
+  function logLoad(){
+    var raw = null;
+    try{ raw = localStorage.getItem(LOGKEY); }catch(e){}
+    try{ var a = raw ? JSON.parse(raw) : []; logArr = Array.isArray(a) ? a.filter(function(e){ return e && typeof e.m === "string"; }) : []; }catch(e){ logArr = []; }
+    // Spiegel in IndexedDB abgleichen (z. B. wenn der Browser-Speicher geleert wurde)
+    idbOpen(function(db){
+      if(!db) return;
+      try{
+        var q = db.transaction("kv").objectStore("kv").get("log");
+        q.onsuccess = function(){
+          var v = q.result;
+          if(!Array.isArray(v) || v.length === 0) return;
+          var seen = {}, out = [];
+          v.concat(logArr).forEach(function(e){
+            if(!e || typeof e.m !== "string") return;
+            var key = e.t + "|" + e.k + "|" + e.m;
+            if(!seen[key]){ seen[key] = 1; out.push(e); }
+          });
+          if(out.length > logArr.length){
+            var wiederhergestellt = out.length - logArr.length;
+            logArr = out.slice(-LOGMAX);
+            logSave();
+            log("info", "Protokoll aus der Sicherungskopie (IndexedDB) ergänzt: " + wiederhergestellt + " Einträge");
+          }
+        };
+      }catch(e){}
+    });
+  }
+  logLoad();
   var store = load();
   var locTimer = null;
   var storageOk = true;
@@ -422,10 +623,25 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     s.tours = Array.isArray(s.tours) ? s.tours.filter(function(t){ return t && typeof t === "object" && asStr(t.nr); }) : [];
     s.tours.forEach(function(t){
       t.nr = asStr(t.nr); t.start = asStr(t.start); t.end = asStr(t.end);
+      t.notizen = Array.isArray(t.notizen) ? t.notizen.filter(function(x){ return x && typeof x === "object" && asStr(x.id); }) : [];
+      t.notizen.forEach(function(x){ ["id", "rolle", "text", "von", "erstellt", "erstelltTour", "quittiert", "quittiertTour"].forEach(function(k){ x[k] = asStr(x[k]); }); });
       t.entries = Array.isArray(t.entries) ? t.entries.filter(function(e){ return e && typeof e === "object"; }) : [];
       t.entries.forEach(function(e){
         ["datum", "uhrzeit", "ausgabe", "besonderheiten", "geschlecht", "name", "standort", "bemerkung", "anzahl"].forEach(function(k){ e[k] = asStr(e[k]); });
       });
+    });
+    s.schlaefe = Array.isArray(s.schlaefe) ? s.schlaefe.filter(function(e){ return e && typeof e === "object"; }) : [];
+    s.schlaefe.forEach(function(e){ ["datum", "uhrzeit", "name"].forEach(function(k){ e[k] = asStr(e[k]); }); });
+    s.notizen = Array.isArray(s.notizen) ? s.notizen.filter(function(n){ return n && typeof n === "object" && asStr(n.text); }) : [];
+    s.notizen.forEach(function(n, i){
+      ["id", "text", "von", "zeit", "tour", "erledigtZeit", "erledigtTour"].forEach(function(k){ n[k] = asStr(n[k]); });
+      if(!n.id) n.id = "n" + i + "_" + Date.now().toString(36);
+      n.erledigt = n.erledigt === true;
+    });
+    s.admins = Array.isArray(s.admins) ? s.admins.filter(function(a){ return a && typeof a === "object" && asStr(a.name) && asStr(a.hash) && asStr(a.salt); }) : [];
+    s.admins.forEach(function(a, i){
+      ["id", "name", "hash", "salt", "bemerkung", "angelegt"].forEach(function(k){ a[k] = asStr(a[k]); });
+      if(!a.id) a.id = "u" + i + "_" + Date.now().toString(36);
     });
     s.counters = (s.counters && typeof s.counters === "object") ? s.counters : {};
     // Zähler nie kleiner als die höchste vergebene Nummer (keine doppelten Tour-Nr)
@@ -459,6 +675,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       // Beschädigte Daten nie überschreiben: Kopie ablegen, letzten guten Stand versuchen
       try{ localStorage.setItem(KEY + "_beschaedigt", raw); }catch(e2){}
       loadNotice = "Die gespeicherten Daten waren nicht lesbar. Eine Kopie liegt im Browser-Speicher.";
+      log("fehler", "Gespeicherte Daten nicht lesbar; Kopie abgelegt");
       try{
         var prev = localStorage.getItem(KEY_PREV);
         var pd = prev ? JSON.parse(prev) : null;
@@ -473,6 +690,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     if(typeof d.schema === "number" && d.schema > SCHEMA){
       // Daten aus einer neueren Version: nichts überschreiben
       readOnly = true;
+      log("warnung", "Daten aus neuerer Schema-Version " + d.schema + ": Speichern gesperrt");
       loadNotice = "Diese Daten stammen aus einer neueren Version der App. Speichern ist gesperrt – bitte die neueste Version verwenden.";
       return normalizeStore(d);
     }
@@ -489,12 +707,14 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       $("storageHint").textContent = loadNotice;
       return;
     }
+    var vorher = storageOk;
     try{
       var cur = localStorage.getItem(KEY);
       if(cur) localStorage.setItem(KEY_PREV, cur);
       localStorage.setItem(KEY, JSON.stringify(store));
       storageOk = true;
     }catch(e){ storageOk = false; }
+    if(vorher !== storageOk) log(storageOk ? "info" : "fehler", storageOk ? "Browser-Speicher wieder verfügbar" : "Speichern im Browser-Speicher fehlgeschlagen");
     $("storageHint").textContent = storageOk ? "" :
       "Achtung: Der Browser-Speicher ist nicht verfügbar – die Daten bleiben nur bis zum Schließen der Seite erhalten. Bitte regelmäßig exportieren.";
   }
@@ -556,25 +776,55 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     var yy = String(new Date().getFullYear()).slice(2);
     var n = (store.counters[yy] || 0) + 1;
     if(n > 9999){ toast("Maximale Tour-Nr für dieses Jahr erreicht."); return; }
-    var tour = { nr: pad(n,4) + "/" + yy, start: stampNow(), end: "", entries: [] };
+    var tour = { nr: pad(n,4) + "/" + yy, start: stampNow(), end: "", entries: [], notizen: [] };
     store.tours.push(tour);
     store.counters[yy] = n;
     store.active = tour.nr;
     persist();
     render();
     resetForm();
-    toast("Tour " + tour.nr + " gestartet.");
+    var offen = store.notizen.filter(function(x){ return !x.erledigt; }).length;
+    log("tour", "Tour " + tour.nr + " gestartet" + (offen ? "; " + offen + " Notiz(en) ungelesen" : ""));
+    toast("Tour " + tour.nr + " gestartet." + (offen ? " " + offen + (offen === 1 ? " Notiz muss" : " Notizen müssen") + " als gelesen markiert werden." : ""));
+    if(offen) window.scrollTo(0, 0);
+  }
+
+  // Touren ohne Einträge werden nicht gespeichert: Beim Beenden wird die Tour verworfen
+  // und ihre Nummer wieder freigegeben, sofern sie die zuletzt vergebene war.
+  function tourHatInhalt(t){
+    return t.entries.length > 0 || t.notizen.length > 0 || store.notizen.some(function(n){ return n.tour === t.nr; });
+  }
+  function discardTour(t){
+    var i = store.tours.indexOf(t);
+    if(i >= 0) store.tours.splice(i, 1);
+    store.active = "";
+    var m = /^(\d{4})\/(\d{2})$/.exec(t.nr);
+    if(m){
+      var n = parseInt(m[1], 10), yy = m[2];
+      // Zähler immer um 1 zurück, aber nie unter die höchste noch vorhandene Tour-Nr des Jahres
+      var cur = parseInt(store.counters[yy], 10) || 0;
+      store.counters[yy] = Math.max(cur - 1, maxNrFor(yy), 0);
+      log("tour", "Zähler " + yy + " von " + cur + " auf " + store.counters[yy] + " zurückgesetzt");
+    }
+    persist();
+    $("endConfirm").hidden = true;
+    hideExportWarn();
+    render();
+    log("tour", "Tour " + t.nr + " verworfen (leer)");
+    toast("Tour " + t.nr + " hatte keine Einträge und Notizen und wurde nicht gespeichert.");
   }
 
   function endTour(){
     var t = activeTour();
     if(!t) return;
+    if(!tourHatInhalt(t)){ discardTour(t); return; }
     t.end = stampNow();
     store.active = "";
     persist();
     $("endConfirm").hidden = true;
     hideExportWarn();
     render();
+    log("tour", "Tour " + t.nr + " abgeschlossen (" + t.entries.length + " Einträge)");
     toast("Tour " + t.nr + " abgeschlossen.");
   }
 
@@ -640,6 +890,17 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
   function saveEntry(){
     var t = activeTour();
     if(!t){ toast("Keine Tour aktiv."); return; }
+    // Leere Einträge verhindern: Datum, Uhrzeit und Standort sind vorbelegt und zählen nicht
+    var hatInhalt = getGeschlecht() !== "" ||
+      $("name").value.trim() !== "" ||
+      $("besonderheiten").value.trim() !== "" ||
+      $("bemerkung").value.trim() !== "" ||
+      $("anzahl").value.trim() !== "" ||
+      $("ausgabe").value.trim() !== "";
+    if(!hatInhalt){
+      toast("Leerer Eintrag: Bitte mindestens Geschlecht, Name, Besonderheiten, Bemerkung, Anzahl oder Ausgabe ausfüllen.");
+      return;
+    }
     var isoD = normDate($("datum").value);
     if(!isoD){ toast("Bitte ein gültiges Datum eingeben (TT.MM.JJJJ)."); return; }
     var timeV = normTime($("uhrzeit").value);
@@ -661,9 +922,93 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       anzahl: $("anzahl").value.trim()
     });
     persist();
+    log("eintrag", "Eintrag " + t.entries.length + " gespeichert in Tour " + t.nr);
     render();
     resetForm();
     toast("Eintrag gespeichert.");
+  }
+
+  // ---------- Schlafsack erfassen ----------
+  var schlafOpen = false;
+  function resetSchlaf(){
+    $("sDatum").value = $("sDatum").type === "date" ? todayStr() : deDate(todayStr());
+    $("sUhrzeit").value = nowStr();
+    $("sName").value = "";
+  }
+  function openSchlaf(){
+    schlafOpen = true;
+    hideSchlafDup();
+    resetSchlaf();
+    render();
+    window.scrollTo(0, 0);
+  }
+  function closeSchlaf(){
+    hideSchlafDup();
+    schlafOpen = false;
+    render();
+    window.scrollTo(0, 0);
+  }
+  function nameKey(n){ return String(n).replace(/\s+/g, " ").trim().toLowerCase(); }
+  function hideSchlafDup(){ $("schlafDup").hidden = true; }
+  function saveSchlaf(force){
+    if(readOnly){ toast("Speichern ist gesperrt: Die Daten stammen aus einer neueren App-Version."); return; }
+    var name = $("sName").value.replace(/\s+/g, " ").trim();
+    if(name === ""){ toast("Bitte einen Namen eingeben."); return; }
+    var isoD = normDate($("sDatum").value);
+    if(!isoD){ toast("Bitte ein gültiges Datum eingeben (TT.MM.JJJJ)."); return; }
+    var timeV = normTime($("sUhrzeit").value);
+    if(!timeV){ toast("Bitte eine gültige Uhrzeit eingeben (HH:MM)."); return; }
+    if(force !== true){
+      var key = nameKey(name), prev = null, anzahl = 0;
+      store.schlaefe.forEach(function(e){ if(nameKey(e.name) === key){ prev = e; anzahl++; } });
+      if(prev){
+        $("schlafDupText").textContent = "Für „" + name + "“ " + (anzahl === 1 ? "wurde bereits ein Schlafsack erfasst" : "wurden bereits " + anzahl + " Schlafsäcke erfasst") +
+          " (zuletzt am " + prev.datum + " um " + prev.uhrzeit + "). Trotzdem erneut speichern?";
+        $("schlafDup").hidden = false;
+        log("schlafsack", "Warnung: Name bereits vorhanden (" + anzahl + "x)");
+        try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){}
+        $("btnSchlafDupNein").focus();
+        return;
+      }
+    }
+    hideSchlafDup();
+    store.schlaefe.push({ datum: deDate(isoD), uhrzeit: timeV, name: name });
+    persist();
+    log("schlafsack", "Schlafsack erfasst (gesamt " + store.schlaefe.length + (force === true ? ", trotz Warnung" : "") + ")");
+    resetSchlaf();
+    render();
+    toast("Schlafsack erfasst.");
+  }
+  function renderSchlaf(){
+    var ul = $("schlafList");
+    while(ul.firstChild) ul.removeChild(ul.firstChild);
+    var n = store.schlaefe.length;
+    $("btnSchlafBackup").hidden = n === 0;
+    $("schlafTitle").textContent = (adminOn ? "Alle erfassten (" + n + ")" : "Zuletzt erfasst (" + n + " insgesamt)");
+    if(n === 0){ ul.appendChild(el("li", "", "Noch kein Schlafsack erfasst.")); return; }
+    var start = adminOn ? 0 : Math.max(0, n - 5);
+    for(var i = n - 1; i >= start; i--){
+      (function(idx){
+        var e = store.schlaefe[idx];
+        var li = el("li", "", e.datum + " " + e.uhrzeit + " · " + (e.name || "ohne Name"));
+        if(adminOn){
+          var b = el("button", "danger small", "Eintrag löschen");
+          b.type = "button"; b.style.display = "block";
+          b.addEventListener("click", function(){ askSchlafDelete(idx); });
+          li.appendChild(b);
+        }
+        ul.appendChild(li);
+      })(i);
+    }
+  }
+  function askSchlafDelete(idx){
+    if(!adminOn) return;
+    var e = store.schlaefe[idx];
+    if(!e) return;
+    pendingDelete = { kind: "schlaf", nr: "", idx: idx };
+    $("delText").textContent = "Schlafsack für „" + (e.name || "ohne Name") + "“ (" + e.datum + " " + e.uhrzeit + ") wirklich löschen? Das kann nicht rückgängig gemacht werden.";
+    $("delConfirm").hidden = false;
+    window.scrollTo(0, 0);
   }
 
   // ---------- Anzeige ----------
@@ -674,35 +1019,169 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     return e;
   }
 
+  // ---------- Notizen für die nächste Schicht ----------
+  var noteDoneOpen = false;
+  function findNote(id){
+    for(var i = 0; i < store.notizen.length; i++){ if(store.notizen[i].id === id) return store.notizen[i]; }
+    return null;
+  }
+  function upsertSnap(t, n, rolle){
+    if(!t) return;
+    var sn = null;
+    t.notizen.forEach(function(x){ if(x.id === n.id && x.rolle === rolle) sn = x; });
+    if(!sn){ sn = { id: n.id, rolle: rolle }; t.notizen.push(sn); }
+    sn.text = n.text; sn.von = n.von; sn.erstellt = n.zeit; sn.erstelltTour = n.tour;
+    sn.quittiert = n.erledigt ? n.erledigtZeit : ""; sn.quittiertTour = n.erledigt ? n.erledigtTour : "";
+  }
+  function removeSnaps(id, rolle){
+    store.tours.forEach(function(t){ t.notizen = t.notizen.filter(function(x){ return !(x.id === id && (!rolle || x.rolle === rolle)); }); });
+  }
+  // Notiz zusätzlich in den Touren ablegen: in der schreibenden und in der quittierenden Tour
+  function syncNote(n){
+    removeSnaps(n.id, "quittiert");
+    if(n.tour) upsertSnap(findTour(n.tour), n, "geschrieben");
+    if(n.erledigt && n.erledigtTour) upsertSnap(findTour(n.erledigtTour), n, "quittiert");
+  }
+  function noteLi(n, buttons, farbe){
+    var li = el("li", "note note-" + farbe);
+    li.appendChild(el("div", "note-text", n.text));
+    var meta = (n.von ? "Von " + n.von + " · " : "") + "erstellt " + n.zeit + (n.tour ? " in Tour " + n.tour : "");
+    if(n.erledigt) meta += " · gelesen" + (n.erledigtTour ? " in Tour " + n.erledigtTour : "") + (n.erledigtZeit ? " am " + n.erledigtZeit : "");
+    li.appendChild(el("div", "note-meta", meta));
+    var wrap = el("div");
+    (buttons || []).forEach(function(b){ wrap.appendChild(b); });
+    if(adminOn){
+      var d = el("button", "danger small", "Notiz löschen"); d.type = "button";
+      d.addEventListener("click", function(){ askNoteDelete(n.id); });
+      wrap.appendChild(d);
+    }
+    if(wrap.childNodes.length) li.appendChild(wrap);
+    return li;
+  }
+  function noteBtn(label, fn, cls){
+    var b = el("button", cls || "small", label); b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function renderNotizen(t){
+    var open = store.notizen.filter(function(n){ return !n.erledigt; });
+    if(!t){ $("tourPrevNotes").hidden = true; return; }
+    // Aus vorherigen Touren
+    var prev = open.filter(function(n){ return n.tour !== t.nr; });
+    var done = store.notizen.filter(function(n){ return n.erledigt; });
+    $("tourPrevNotes").hidden = prev.length === 0 && done.length === 0;
+    $("prevTitle").textContent = prev.length ? "Aus vorherigen Touren – bitte als gelesen markieren (" + prev.length + ")" : "Aus vorherigen Touren";
+    var pl = $("prevList"); pl.textContent = "";
+    if(prev.length === 0) pl.appendChild(el("li", "", "Alle Notizen sind gelesen."));
+    prev.slice().reverse().forEach(function(n){
+      pl.appendChild(noteLi(n, [noteBtn("Gelesen", function(){
+        n.erledigt = true; n.erledigtTour = t.nr; n.erledigtZeit = stampNow();
+        syncNote(n);
+        log("notiz", "Notiz gelesen in Tour " + t.nr);
+        persist(); render(); toast("Notiz gelesen.");
+      }, "primary small")], "rot"));
+    });
+    // Eigene Notizen dieser Tour
+    var own = store.notizen.filter(function(n){ return n.tour === t.nr; });
+    $("ownTitle").hidden = own.length === 0;
+    $("ownTitle").textContent = own.length > 1 ? "Deine letzte Notiz an die nächste Schicht (" + own.length + " in dieser Tour)" : "Deine Notiz an die nächste Schicht";
+    var ol = $("ownList"); ol.textContent = "";
+    own.slice().reverse().slice(0, 1).forEach(function(n){
+      ol.appendChild(noteLi(n, [noteBtn("Zurückziehen", function(){
+        store.notizen = store.notizen.filter(function(x){ return x !== n; });
+        removeSnaps(n.id);
+        log("notiz", "Notiz zurückgezogen");
+        persist(); render(); toast("Notiz zurückgezogen.");
+      })], "blau"));
+    });
+  }
+  function renderDoneNotes(){
+    var done = store.notizen.filter(function(n){ return n.erledigt; });
+    $("doneTitle").textContent = "Gelesene Notizen (" + done.length + ")";
+    var dl = $("doneList"); dl.textContent = "";
+    if(done.length === 0) dl.appendChild(el("li", "", "Noch keine gelesenen Notizen."));
+    done.slice().reverse().forEach(function(n){ dl.appendChild(noteLi(n, [], "gruen")); });
+  }
+  function openNoteForm(){ $("noteForm").hidden = false; $("btnNoteNew").hidden = true; $("noteText").focus(); }
+  function closeNoteForm(){ $("noteForm").hidden = true; $("btnNoteNew").hidden = false; $("noteText").value = ""; }
+  function saveNote(){
+    if(readOnly){ toast("Speichern ist gesperrt: Die Daten stammen aus einer neueren App-Version."); return; }
+    var t = activeTour();
+    var text = $("noteText").value.trim();
+    if(!t) return;
+    if(!text){ toast("Bitte eine Notiz eingeben."); $("noteText").focus(); return; }
+    store.notizen.push({ id: "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: text, von: $("noteVon").value.trim(), zeit: stampNow(), tour: t.nr, erledigt: false, erledigtZeit: "", erledigtTour: "" });
+    $("noteVon").value = "";
+    closeNoteForm();
+    syncNote(store.notizen[store.notizen.length - 1]);
+    log("notiz", "Notiz geschrieben in Tour " + t.nr);
+    persist(); render();
+    toast("Notiz gespeichert.");
+  }
+
+  function renderLog(){
+    if(!(configOpen && configPage === "log")) return;
+    var nurW = $("logFilter").value === "warn";
+    var v = $("logView");
+    v.textContent = "";
+    var n = 0;
+    for(var i = logArr.length - 1; i >= 0 && n < 400; i--){
+      var e = logArr[i];
+      if(nurW && e.k !== "warnung" && e.k !== "fehler") continue;
+      var d = el("div", e.k === "fehler" ? "le" : (e.k === "warnung" ? "lw" : ""), e.t + "  [" + e.k + "]  " + e.m);
+      v.appendChild(d); n++;
+    }
+    if(n === 0) v.appendChild(el("div", "", "Keine Einträge."));
+    $("logInfo").textContent = logArr.length + " Einträge gespeichert, angezeigt werden die neuesten " + n + ".";
+    $("btnLogClear").hidden = !adminOn;
+  }
+  function logAlsText(){
+    return "Tourerfassung " + APPVER + " – Protokoll, erstellt " + stampSek() + "\r\n" +
+      logArr.map(function(e){ return e.t + "  [" + e.k + "]  " + e.m; }).join("\r\n") + "\r\n";
+  }
   function render(){
     var t = activeTour();
     if(t) detailNr = "";
     var dt = detailNr ? findTour(detailNr) : null;
     if(!dt) detailNr = "";
-    $("viewStart").hidden = !!t || !!dt || configOpen;
+    $("viewStart").hidden = !!t || !!dt || configOpen || schlafOpen;
+    $("viewSchlaf").hidden = !(schlafOpen && !t && !dt && !configOpen);
+    if(!$("viewSchlaf").hidden) renderSchlaf();
     $("viewTour").hidden = !t || configOpen;
     $("viewDetail").hidden = !dt || configOpen;
     $("viewConfig").hidden = !configOpen;
     var onExport = adminOn && configOpen && configPage === "export";
     var canExport = onExport && store.tours.length > 0 && !store.tours.some(function(x){ return !x.end; });
     $("btnExport").hidden = !canExport;
+    $("btnExportSchlaf").hidden = !onExport;
+    $("btnCsvTextSchlaf").hidden = !onExport;
     $("btnCsvText").hidden = !canExport;
     $("exportHint").hidden = !onExport || canExport;
     $("exportHint").textContent = store.tours.length === 0 ? "Es gibt noch keine Touren zum Exportieren." : "Der Export ist verfügbar, sobald alle Touren abgeschlossen sind.";
-    if(!canExport){ hideExportWarn(); $("csvFallback").style.display = "none"; }
+    if(!canExport){ hideExportWarn(); if(fallbackQuelle === "tour") $("csvFallback").style.display = "none"; }
+    if(!onExport && fallbackQuelle === "schlaf") $("csvFallback").style.display = "none";
     $("btnEnde").hidden = !t || configOpen;
-    var barTxt = configOpen ? "Konfiguration" : (t ? "Tour " + t.nr : (dt ? "Tour " + dt.nr : "Tourerfassung"));
+    var barTxt = configOpen ? "Konfiguration" : (t ? "Tour " + t.nr : (dt ? "Tour " + dt.nr : (schlafOpen ? "Schlafsack erfassen" : "Tourerfassung")));
     $("barTitle").textContent = barTxt + (adminOn ? " · Admin" : "");
     if(!t) $("endConfirm").hidden = true;
     if(dt) renderDetail(dt);
-    if((configPage === "busart" || configPage === "zaehler" || configPage === "export") && !adminOn) configPage = "";
-    $("btnCfgBusart").hidden = !adminOn;
+    if((configPage === "busart" || configPage === "zaehler" || configPage === "export" || configPage === "users" || configPage === "ausgabe" || configPage === "stamm") && !adminOn) configPage = "";
+    $("btnCfgStamm").hidden = !adminOn;
+    $("cfgStamm").hidden = !(configOpen && configPage === "stamm");
     $("btnCfgExport").hidden = !adminOn;
-    $("btnCfgZaehler").hidden = !adminOn;
+    $("btnCfgUsers").hidden = !adminOn;
+    $("btnConfigLink").hidden = !adminOn;
+    $("cfgUsers").hidden = !(configOpen && configPage === "users");
+    if(configOpen && configPage === "users") renderUsers();
+    $("admWho").textContent = adminOn ? "Angemeldet als: " + adminUser : "";
     applyAdminLook();
     $("cfgMenu").hidden = !(configOpen && configPage === "");
     $("cfgAusgabe").hidden = !(configOpen && configPage === "ausgabe");
     $("cfgBackup").hidden = !(configOpen && configPage === "backup");
+    $("cfgLog").hidden = !(configOpen && configPage === "log");
+    $("cfgNotes").hidden = !(configOpen && configPage === "notizen");
+    if(configOpen && configPage === "notizen") renderDoneNotes();
+    renderLog();
     $("cfgBusart").hidden = !(configOpen && configPage === "busart");
     $("chkAutoBackup").checked = !!store.autoBackup;
     if(configOpen && configPage === "backup") $("backupInfo").textContent = store.backupAt ? "Letzte Sicherung: " + store.backupAt : "Noch keine Sicherung gespeichert.";
@@ -717,10 +1196,13 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     if(configOpen && configPage === "ausgabe") renderConfig();
     if(configOpen && configPage === "busart") renderBusart();
     populateSelect();
+    renderNotizen(t);
 
     if(t){
       $("infoNr").textContent = t.nr;
       $("tourAdmin").hidden = !adminOn;
+      $("btnDelTourActive").textContent = t.entries.length ? "Tour löschen (erst nach Löschen aller Einträge)" : "Tour löschen";
+      $("btnDelTourActive").style.opacity = t.entries.length ? ".55" : "";
       $("infoStart").textContent = t.start;
       var ul = $("entryList");
       ul.textContent = "";
@@ -763,6 +1245,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
   }
 
   // ---------- Konfiguration ----------
+  var AUSGABE_AKTIV = false;   // Eingabe „Ausgabe von:“ vorübergehend gesperrt (Feld, Liste und CSV-Spalte bleiben erhalten)
   function populateSelect(){
     var sel = $("ausgabe");
     var cur = sel.value;
@@ -777,12 +1260,14 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     });
     sel.value = cur;
     if(sel.value !== cur) sel.value = "";
-    $("ausgabeHint").textContent = store.items.length ? "" : "Noch keine Dinge angelegt.";
+    sel.disabled = !AUSGABE_AKTIV;
+    if(!AUSGABE_AKTIV) sel.value = "";
+    $("ausgabeHint").textContent = !AUSGABE_AKTIV ? "Die Eingabe ist derzeit deaktiviert." : (store.items.length ? "" : "Noch keine Dinge angelegt.");
   }
   function openConfig(page){ configOpen = true; configPage = page || ""; configDirect = !!page; editIdx = -1; render(); window.scrollTo(0, 0); }
   function closeConfig(){ configOpen = false; configPage = ""; configDirect = false; editIdx = -1; render(); window.scrollTo(0, 0); }
   function configBack(){
-    if(configPage && !configDirect){ configPage = ""; editIdx = -1; render(); window.scrollTo(0, 0); }
+    if(configPage && !configDirect){ configPage = (configPage === "busart" || configPage === "zaehler" || configPage === "ausgabe") ? "stamm" : ""; editIdx = -1; render(); window.scrollTo(0, 0); }
     else closeConfig();
   }
   function hasItem(name, ignoreIdx){
@@ -1011,9 +1496,22 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
   function renderDetail(t){
     $("dNr").textContent = t.nr;
     $("detailAdmin").hidden = !adminOn;
+    $("btnDelTourDetail").textContent = t.entries.length ? "Tour löschen (erst nach Löschen aller Einträge)" : "Tour löschen";
+    $("btnDelTourDetail").style.opacity = t.entries.length ? ".55" : "";
     $("dStatus").textContent = t.end ? "beendet" : "läuft";
     $("dStart").textContent = t.start;
     $("dEnde").textContent = t.end || "–";
+    $("detailNotes").hidden = t.notizen.length === 0;
+    $("detailNotesTitle").textContent = "Notizen (" + t.notizen.length + ")";
+    var nl = $("detailNotesList"); nl.textContent = "";
+    t.notizen.forEach(function(x){
+      var li = el("li", "note note-" + (x.quittiert ? "gruen" : (x.rolle === "quittiert" ? "rot" : "blau")));
+      li.appendChild(el("div", "note-text", x.text));
+      var m = (x.rolle === "quittiert" ? "In dieser Tour gelesen" : "In dieser Tour geschrieben") + (x.von ? " · Von " + x.von : "") + " · erstellt " + x.erstellt + (x.erstelltTour && x.rolle === "quittiert" ? " in Tour " + x.erstelltTour : "") +
+        " · " + (x.quittiert ? "gelesen " + x.quittiert + (x.quittiertTour && x.rolle !== "quittiert" ? " in Tour " + x.quittiertTour : "") : "noch nicht gelesen");
+      li.appendChild(el("div", "note-meta", m));
+      nl.appendChild(li);
+    });
     $("detailTitle").textContent = "Einträge (" + t.entries.length + ")";
     var ul = $("detailList");
     ul.textContent = "";
@@ -1055,7 +1553,9 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
   function hideExportWarn(){ $("exportWarn").hidden = true; }
   // ---------- Admin-Modus (Anmeldung und Löschen) ----------
   // Hinweis: Die Anmeldung läuft nur im Browser. Sie ist eine Bedienungssperre, kein echter Schutz.
-  var ADMIN_HASH = "35927c17f5760eb846364c529320b794b17ac6b984d6292383a15a929e995bee";
+  var ADMIN_HASH = "1fccb7e12e969776ac56800462eb152eca4511731c1fc7304158f92e62ffb06f";   // Master-Zugang (Benutzer DRK), nur als Hash hinterlegt
+  var MASTER_NAME = "DRK";
+  var adminUser = "";
   var adminOn = false;
   var pendingDelete = null;
   var loginFails = 0;
@@ -1118,6 +1618,13 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
 
   function adminHash(user, pw){ return sha256hex("tourerfassung-admin|" + user.toLowerCase() + "|" + pw); }
 
+  function userHash(salt, pw){ return sha256hex("tourerfassung-user|" + salt + "|" + pw); }
+  function newSalt(){ return Math.random().toString(16).slice(2, 10) + Date.now().toString(16) + Math.random().toString(16).slice(2, 10); }
+  function findAdminByName(name){
+    var k = name.trim().toLowerCase();
+    for(var i = 0; i < store.admins.length; i++){ if(store.admins[i].name.toLowerCase() === k) return store.admins[i]; }
+    return null;
+  }
   function tryLogin(){
     var msg = $("admMsg");
     var now = Date.now();
@@ -1128,8 +1635,17 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     var u = $("admUser").value.trim();
     var p = $("admPass").value;
     $("admPass").value = "";
+    var who = "";
     if(adminHash(u, p) === ADMIN_HASH){
+      who = MASTER_NAME;
+    } else {
+      var a = findAdminByName(u);
+      if(a && userHash(a.salt, p) === a.hash) who = a.name;
+    }
+    if(who){
       adminOn = true;
+      adminUser = who;
+      log("admin", "Admin-Anmeldung: " + who);
       loginFails = 0;
       msg.textContent = "";
       $("admUser").value = "";
@@ -1137,12 +1653,103 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
       toast("Admin-Modus aktiv.");
     } else {
       loginFails++;
+      log("admin", "Fehlgeschlagene Anmeldung (" + loginFails + ")");
       msg.textContent = "Benutzername oder Passwort falsch.";
       if(loginFails >= 3) loginLockUntil = now + 15000 * (loginFails - 2);
     }
   }
+  // ---------- Benutzerverwaltung ----------
+  var userEditId = "";
+  function renderUsers(){
+    var ul = $("userList");
+    ul.textContent = "";
+    var m = el("li");
+    var l1 = el("div", "l1"); l1.appendChild(el("span", "", MASTER_NAME)); l1.appendChild(el("span", "tag", "Master"));
+    m.appendChild(l1);
+    m.appendChild(el("div", "l2", "Fest eingebauter Zugang, nicht änderbar."));
+    ul.appendChild(m);
+    store.admins.forEach(function(a){
+      var li = el("li");
+      var h = el("div", "l1"); h.appendChild(el("span", "", a.name));
+      if(a.name === adminUser) h.appendChild(el("span", "tag run", "angemeldet"));
+      li.appendChild(h);
+      var sub = (a.bemerkung ? a.bemerkung + " · " : "") + (a.angelegt ? "angelegt " + a.angelegt : "");
+      if(sub) li.appendChild(el("div", "l2", sub));
+      var eb = el("button", "small", "Bearbeiten"); eb.type = "button";
+      eb.addEventListener("click", function(){ startUserEdit(a.id); });
+      li.appendChild(eb);
+      if(a.name !== adminUser){
+        var db = el("button", "danger small", "Löschen"); db.type = "button";
+        db.addEventListener("click", function(){ askUserDelete(a.id); });
+        li.appendChild(db);
+      }
+      ul.appendChild(li);
+    });
+    $("userFormTitle").textContent = userEditId ? "Benutzer bearbeiten" : "Neuer Admin-Benutzer";
+    $("uPassLabel").textContent = userEditId ? "Neues Passwort (leer lassen = unverändert)" : "Passwort (mindestens 6 Zeichen)";
+    $("btnUserAbbruch").hidden = !userEditId;
+  }
+  function resetUserForm(){
+    userEditId = "";
+    $("uName").value = ""; $("uPass").value = ""; $("uBem").value = ""; $("uMsg").textContent = "";
+  }
+  function startUserEdit(id){
+    var a = null;
+    store.admins.forEach(function(x){ if(x.id === id) a = x; });
+    if(!a) return;
+    userEditId = id;
+    $("uName").value = a.name; $("uPass").value = ""; $("uBem").value = a.bemerkung; $("uMsg").textContent = "";
+    renderUsers();
+    $("uName").focus();
+  }
+  function saveUser(){
+    if(!adminOn) return;
+    if(readOnly){ $("uMsg").textContent = "Speichern ist gesperrt: Die Daten stammen aus einer neueren App-Version."; return; }
+    var name = $("uName").value.replace(/\s+/g, " ").trim();
+    var pw = $("uPass").value;
+    var bem = $("uBem").value.trim();
+    var msg = $("uMsg");
+    if(name === ""){ msg.textContent = "Bitte einen Namen eingeben."; return; }
+    if(name.toLowerCase() === MASTER_NAME.toLowerCase()){ msg.textContent = "Dieser Name ist für den Master-Zugang reserviert."; return; }
+    var dup = findAdminByName(name);
+    if(dup && dup.id !== userEditId){ msg.textContent = "Es gibt bereits einen Benutzer mit diesem Namen."; return; }
+    if(!userEditId && pw.length < 6){ msg.textContent = "Das Passwort braucht mindestens 6 Zeichen."; return; }
+    if(userEditId && pw !== "" && pw.length < 6){ msg.textContent = "Das neue Passwort braucht mindestens 6 Zeichen."; return; }
+    if(userEditId){
+      store.admins.forEach(function(a){
+        if(a.id !== userEditId) return;
+        var alt = a.name;
+        a.name = name; a.bemerkung = bem;
+        if(pw !== ""){ a.salt = newSalt(); a.hash = userHash(a.salt, pw); }
+        if(adminUser === alt) adminUser = name;
+        log("admin", "Benutzer geändert: " + name + (pw !== "" ? " (Passwort neu)" : ""));
+      });
+      toast("Benutzer gespeichert.");
+    } else {
+      var salt = newSalt();
+      store.admins.push({ id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name, salt: salt, hash: userHash(salt, pw), bemerkung: bem, angelegt: stampNow() });
+      log("admin", "Benutzer angelegt: " + name);
+      toast("Benutzer angelegt.");
+    }
+    resetUserForm();
+    persist(); render();
+  }
+  function askUserDelete(id){
+    if(!adminOn) return;
+    var a = null;
+    store.admins.forEach(function(x){ if(x.id === id) a = x; });
+    if(!a || a.name === adminUser) return;
+    pendingDelete = { kind: "admin", nr: id, idx: -1 };
+    $("delText").textContent = "Benutzer „" + a.name + "“ wirklich löschen? Er kann danach den Admin-Modus nicht mehr einschalten.";
+    $("delConfirm").hidden = false;
+    window.scrollTo(0, 0);
+  }
+
   function adminLogout(){
     adminOn = false;
+    log("admin", "Abmeldung: " + adminUser);
+    adminUser = "";
+    userEditId = "";
     cancelDelete();
     render();
     toast("Abgemeldet.");
@@ -1155,13 +1762,26 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     b.addEventListener("click", function(){ askDelete(kind, nr, idx); });
     return b;
   }
+  function askNoteDelete(id){
+    if(!adminOn) return;
+    var n = findNote(id);
+    if(!n) return;
+    pendingDelete = { kind: "note", nr: id, idx: -1 };
+    $("delText").textContent = "Notiz „" + (n.text.length > 60 ? n.text.slice(0, 60) + "…" : n.text) + "“ wirklich löschen? Das kann nicht rückgängig gemacht werden.";
+    $("delConfirm").hidden = false;
+    window.scrollTo(0, 0);
+  }
   function askDelete(kind, nr, idx){
     if(!adminOn) return;
     var t = findTour(nr);
     if(!t) return;
+    if(kind === "tour" && t.entries.length > 0){
+      toast("Die Tour kann erst gelöscht werden, wenn alle Einträge gelöscht sind (" + t.entries.length + " vorhanden).");
+      return;
+    }
     pendingDelete = { kind: kind, nr: nr, idx: idx };
     $("delText").textContent = kind === "tour"
-      ? "Tour " + nr + " mit " + t.entries.length + " Einträgen wirklich löschen? Das kann nicht rückgängig gemacht werden."
+      ? "Tour " + nr + " (ohne Einträge) wirklich löschen? Das kann nicht rückgängig gemacht werden."
       : "Eintrag " + (idx + 1) + " der Tour " + nr + " wirklich löschen? Das kann nicht rückgängig gemacht werden.";
     $("delConfirm").hidden = false;
     window.scrollTo(0, 0);
@@ -1174,15 +1794,51 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     var p = pendingDelete;
     cancelDelete();
     if(!p || !adminOn) return;
+    if(p.kind === "admin"){
+      var gone = "";
+      store.admins = store.admins.filter(function(x){ if(x.id === p.nr){ gone = x.name; return false; } return true; });
+      if(userEditId === p.nr) resetUserForm();
+      log("admin", "Benutzer gelöscht: " + gone);
+      toast("Benutzer gelöscht.");
+      persist(); render();
+      return;
+    }
+    if(p.kind === "schlaf"){
+      if(p.idx >= 0 && p.idx < store.schlaefe.length){
+        store.schlaefe.splice(p.idx, 1);
+        log("admin", "Schlafsack gelöscht (verbleibend " + store.schlaefe.length + ")");
+        toast("Schlafsack gelöscht.");
+      }
+      persist(); render();
+      return;
+    }
+    if(p.kind === "log"){
+      logArr = [];
+      log("admin", "Protokoll geleert");
+      toast("Protokoll geleert.");
+      render();
+      return;
+    }
+    if(p.kind === "note"){
+      store.notizen = store.notizen.filter(function(x){ return x.id !== p.nr; });
+      removeSnaps(p.nr);
+      log("admin", "Notiz gelöscht");
+      toast("Notiz gelöscht.");
+      persist(); render();
+      return;
+    }
     var t = findTour(p.nr);
     if(!t) return;
     if(p.kind === "tour"){
+      if(t.entries.length > 0){ toast("Die Tour hat noch Einträge und wurde nicht gelöscht."); return; }
       store.tours = store.tours.filter(function(x){ return x !== t; });
       if(store.active === t.nr) store.active = "";
       if(detailNr === t.nr) detailNr = "";
+      log("admin", "Tour " + t.nr + " gelöscht");
       toast("Tour " + t.nr + " gelöscht.");
     } else {
       if(p.idx >= 0 && p.idx < t.entries.length) t.entries.splice(p.idx, 1);
+      log("admin", "Eintrag " + (p.idx + 1) + " der Tour " + t.nr + " gelöscht");
       toast("Eintrag gelöscht.");
     }
     persist();
@@ -1243,7 +1899,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     var offen = store.tours.filter(function(t){ return !t.end; });
     if(offen.length > 0){ showExportWarn(offen); return; }
     hideExportWarn();
-    showFallback(buildCsv());
+    showFallback(buildCsv(), "tour");
   }
 
   // ---------- Tourzähler bearbeiten (Admin) ----------
@@ -1392,7 +2048,16 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     });
     return rows.map(function(r){ return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   }
-  function showFallback(csv){
+  var fallbackQuelle = "";
+  function showCsvTextSchlaf(){
+    if(!adminOn) return;
+    if(store.schlaefe.length === 0){ toast("Keine Schlafsäcke zum Exportieren."); return; }
+    log("export", "CSV-Text Schlafsäcke angezeigt");
+    showFallback(csvSchlaf(), "schlaf");
+    $("csvFallback").scrollIntoView({ block: "center" });
+  }
+  function showFallback(csv, quelle){
+    fallbackQuelle = quelle || "";
     $("csvText").value = csv;
     $("csvFallback").style.display = "block";
   }
@@ -1405,128 +2070,229 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     var csv = buildCsv();
     var d = new Date();
     var stamp = d.getFullYear() + pad(d.getMonth()+1,2) + pad(d.getDate(),2) + "_" + pad(d.getHours(),2) + pad(d.getMinutes(),2);
+    log("export", "Export Tour (CSV, " + store.tours.length + " Touren)");
     deliverFile("touren_" + stamp + ".csv", "\uFEFF" + csv, "text/csv", "Export erfolgreich.");
+  }
+  function csvSchlaf(){
+    var rows = [["Datum","Uhrzeit","Name"]];
+    store.schlaefe.forEach(function(e){ rows.push([e.datum, e.uhrzeit, e.name]); });
+    return rows.map(function(r){ return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
+  }
+  function stampFile(){
+    var d = new Date();
+    return d.getFullYear() + pad(d.getMonth()+1,2) + pad(d.getDate(),2) + "_" + pad(d.getHours(),2) + pad(d.getMinutes(),2);
+  }
+  function doExportSchlaf(){
+    if(!adminOn) return;
+    if(store.schlaefe.length === 0){ toast("Keine Schlafsäcke zum Exportieren."); return; }
+    log("export", "Export Schlafsäcke (CSV, " + store.schlaefe.length + " Einträge)");
+    deliverFile("schlafsaecke_" + stampFile() + ".csv", "\uFEFF" + csvSchlaf(), "text/csv", "Export Schlafsäcke erfolgreich.");
   }
   // Mobil: Teilen-Menü (z. B. „In Dateien sichern“), sonst normaler Download
   function deliverFile(filename, content, mime, okMsg, onOk){
-    var blob = new Blob([content], { type: mime + ";charset=utf-8" });
+    deliverFiles([{ name: filename, content: content, mime: mime }], okMsg, onOk);
+  }
+  function deliverFiles(list, okMsg, onOk){
     var mobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var namen = list.map(function(f){ return f.name; }).join(", ");
     function download(){
       try{
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        // alle Downloads im selben Tipp auslösen (iPhone/Safari erlaubt sonst nur die erste Datei)
+        list.forEach(function(f){
+          var blob = new Blob([f.content], { type: f.mime + ";charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = f.name;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        });
+        log("datei", "Download ausgelöst (" + list.length + " Datei(en)): " + namen);
         toast(okMsg);
         if(onOk) onOk();
       }catch(e){
-        showFallback(content.replace(/^\uFEFF/, ""));
+        log("fehler", "Download fehlgeschlagen: " + (e && e.message ? e.message : e));
+        showFallback(list[0].content.replace(/^\uFEFF/, ""));
       }
     }
     if(mobile && window.File && navigator.canShare && navigator.share){
       try{
-        var file = new File([content], filename, { type: mime });
-        if(navigator.canShare({ files: [file] })){
-          navigator.share({ files: [file] }).then(function(){ toast(okMsg); if(onOk) onOk(); }).catch(function(err){
-            if(err && err.name === "AbortError") return;
+        var files = list.map(function(f){ return new File([f.content], f.name, { type: f.mime }); });
+        if(navigator.canShare({ files: files })){
+          navigator.share({ files: files }).then(function(){ log("datei", "Teilen-Menü abgeschlossen (" + list.length + " Datei(en)): " + namen); toast(okMsg); if(onOk) onOk(); }).catch(function(err){
+            if(err && err.name === "AbortError"){ log("datei", "Teilen-Menü abgebrochen: " + namen); return; }
+            log("fehler", "Teilen-Menü fehlgeschlagen (" + (err && err.name) + "), Download-Ersatz");
             download();
           });
           return;
         }
-      }catch(e){}
+        log("warnung", "Teilen mit " + list.length + " Datei(en) nicht unterstützt, Download-Ersatz");
+      }catch(e){ log("fehler", "Teilen nicht möglich: " + (e && e.message ? e.message : e)); }
     }
     download();
   }
 
   // ---------- Sicherung ----------
   var backupDismissed = false;
-  var pendingRestore = null, pendingAt = "";
+  var pendingRestore = null, pendingSchlaf = null, pendingAt = "";
   function backupSig(){
     var n = 0, closed = 0;
     store.tours.forEach(function(t){ n += t.entries.length; if(t.end) closed++; });
-    return store.tours.length + ":" + closed + ":" + n;
+    var nd = 0; store.notizen.forEach(function(x){ if(x.erledigt) nd++; });
+    return store.tours.length + ":" + closed + ":" + n + ":" + store.schlaefe.length + ":" + store.notizen.length + ":" + nd + ":" + store.admins.length;
   }
   function backupNeeded(){
-    return !store.active && store.tours.length > 0 && store.backupSig !== backupSig();
+    return !store.active && (store.tours.length > 0 || store.schlaefe.length > 0 || store.notizen.length > 0) && store.backupSig !== backupSig();
   }
   function countEntries(d){
     var n = 0;
     (d.tours || []).forEach(function(t){ n += Array.isArray(t.entries) ? t.entries.length : 0; });
     return n;
   }
-  function doBackup(){
-    if(store.tours.length === 0){ toast("Keine Daten zum Sichern."); return; }
-    var sig = backupSig(), at = stampNow();
-    var json = JSON.stringify({ app: "tourerfassung", dateiversion: "2.10", schema: SCHEMA, gesichert: at, data: store }, null, 2);
-    var d = new Date();
-    var stamp = d.getFullYear() + pad(d.getMonth()+1,2) + pad(d.getDate(),2) + "_" + pad(d.getHours(),2) + pad(d.getMinutes(),2);
-    deliverFile("tourerfassung_sicherung_" + stamp + ".json", json, "application/json", "Sicherung gespeichert.", function(){
-      store.backupSig = sig; store.backupAt = at;
+  function doBackup(only){
+    var nurSchlaf = only === "schlaf";
+    if(nurSchlaf && store.schlaefe.length === 0){ toast("Keine Schlafsäcke zum Sichern."); return; }
+    if(store.tours.length === 0 && store.schlaefe.length === 0 && store.notizen.length === 0){ toast("Keine Daten zum Sichern."); return; }
+    var sig = backupSig(), at = stampNow(), stamp = stampFile(), list = [];
+    if(!nurSchlaf && (store.tours.length > 0 || store.notizen.length > 0)){
+      var main = JSON.parse(JSON.stringify(store)); delete main.schlaefe;
+      list.push({ name: "tourerfassung_sicherung_" + stamp + ".json", mime: "application/json",
+        content: JSON.stringify({ app: "tourerfassung", dateiversion: "2.25", schema: SCHEMA, gesichert: at, data: main }, null, 2) });
+    }
+    if(store.schlaefe.length > 0){
+      list.push({ name: "tourerfassung_schlafsaecke_sicherung_" + stamp + ".json", mime: "application/json",
+        content: JSON.stringify({ app: "tourerfassung-schlafsaecke", dateiversion: "2.25", schema: SCHEMA, gesichert: at, data: { schlaefe: store.schlaefe } }, null, 2) });
+    }
+    log("sicherung", "Sicherung gestartet" + (nurSchlaf ? " (nur Schlafsäcke)" : "") + ": " + list.length + " Datei(en), " + store.tours.length + " Touren, " + store.schlaefe.length + " Schlafsäcke, " + store.notizen.length + " Notizen");
+    deliverFiles(list, nurSchlaf ? "Schlafsack-Sicherung gespeichert." : (list.length > 1 ? "Sicherung gespeichert (2 Dateien)." : "Sicherung gespeichert."), function(){
+      if(!nurSchlaf){ store.backupSig = sig; store.backupAt = at; }
+      log("sicherung", "Sicherung abgeschlossen" + (nurSchlaf ? " (nur Schlafsäcke)" : ""));
       persist(); render();
     });
   }
   function onRestoreFile(){
-    var f = $("fileRestore").files && $("fileRestore").files[0];
-    $("restoreMsg").textContent = ""; $("restoreConfirm").hidden = true; pendingRestore = null;
-    if(!f) return;
+    var fl = $("fileRestore").files ? Array.prototype.slice.call($("fileRestore").files) : [];
+    $("restoreMsg").textContent = ""; $("restoreConfirm").hidden = true; pendingRestore = null; pendingSchlaf = null; pendingAt = "";
+    if(fl.length === 0) return;
     if(readOnly){ $("restoreMsg").textContent = "Einlesen ist gesperrt: Die vorhandenen Daten stammen aus einer neueren App-Version."; return; }
-    var r = new FileReader();
-    r.onload = function(){
-      var o = null;
-      try{ o = JSON.parse(String(r.result).replace(/^\uFEFF/, "")); }catch(e){ o = null; }
-      if(!o || o.app !== "tourerfassung" || !o.data || typeof o.data !== "object" || !Array.isArray(o.data.tours)){
-        $("restoreMsg").textContent = "Diese Datei ist keine Sicherung der Tourerfassung."; return;
-      }
-      if(typeof o.schema === "number" && o.schema > SCHEMA){
-        $("restoreMsg").textContent = "Die Sicherung stammt aus einer neueren App-Version. Bitte die neueste Version verwenden."; return;
-      }
-      pendingRestore = o.data; pendingAt = typeof o.gesichert === "string" ? o.gesichert : "";
-      $("restoreText").textContent = "Sicherung vom " + (o.gesichert || "unbekannt") + ": " + o.data.tours.length + " Touren, " + countEntries(o.data) +
-        " Einträge. Aktuell vorhanden: " + store.tours.length + " Touren, " + countEntries(store) + " Einträge. Diese werden ersetzt.";
+    var res = [], left = fl.length, fehler = "", tInfo = "", sInfo = "";
+    function fertig(){
+      if(fehler){ $("restoreMsg").textContent = fehler; pendingRestore = null; pendingSchlaf = null; return; }
+      if(!pendingRestore && !pendingSchlaf){ $("restoreMsg").textContent = "Keine passende Sicherung gefunden."; return; }
+      var teile = [];
+      if(pendingRestore) teile.push("Touren-Sicherung vom " + (pendingAt || "unbekannt") + ": " + pendingRestore.tours.length + " Touren, " + countEntries(pendingRestore) +
+        " Einträge, " + (pendingRestore.notizen || []).length + " Notizen (aktuell vorhanden: " + store.tours.length + " Touren, " + countEntries(store) + " Einträge)");
+      var sl = pendingSchlaf || (pendingRestore && Array.isArray(pendingRestore.schlaefe) ? pendingRestore.schlaefe : null);
+      if(sl) teile.push("Schlafsack-Sicherung: " + sl.length + " Schlafsäcke (aktuell vorhanden: " + store.schlaefe.length + ")");
+      $("restoreText").textContent = teile.join(". ") + ". Diese Daten werden ersetzt.";
       $("restoreConfirm").hidden = false;
-    };
-    r.onerror = function(){ $("restoreMsg").textContent = "Die Datei konnte nicht gelesen werden."; };
-    r.readAsText(f);
+    }
+    fl.forEach(function(f){
+      var r = new FileReader();
+      r.onload = function(){
+        var o = null;
+        try{ o = JSON.parse(String(r.result).replace(/^\uFEFF/, "")); }catch(e){ o = null; }
+        if(o && typeof o.schema === "number" && o.schema > SCHEMA){
+          fehler = "Die Sicherung stammt aus einer neueren App-Version. Bitte die neueste Version verwenden.";
+        } else if(o && o.app === "tourerfassung" && o.data && typeof o.data === "object" && Array.isArray(o.data.tours)){
+          pendingRestore = o.data; pendingAt = typeof o.gesichert === "string" ? o.gesichert : "";
+        } else if(o && o.app === "tourerfassung-schlafsaecke" && o.data && Array.isArray(o.data.schlaefe)){
+          pendingSchlaf = o.data.schlaefe;
+        } else if(!fehler){
+          fehler = "Die Datei „" + f.name + "“ ist keine Sicherung der Tourerfassung.";
+        }
+        if(--left === 0) fertig();
+      };
+      r.onerror = function(){ if(!fehler) fehler = "Die Datei konnte nicht gelesen werden."; if(--left === 0) fertig(); };
+      r.readAsText(f);
+    });
   }
   function doRestore(){
-    if(!pendingRestore || readOnly) return;
+    if((!pendingRestore && !pendingSchlaf) || readOnly) return;
     try{ var cur = localStorage.getItem(KEY); if(cur) localStorage.setItem(KEY + "_vor_wiederherstellung", cur); }catch(e){}
-    store = normalizeStore(pendingRestore);
+    var base = pendingRestore ? pendingRestore : JSON.parse(JSON.stringify(store));
+    base.admins = Array.isArray(base.admins) ? base.admins : store.admins;
+    base.schlaefe = pendingSchlaf ? pendingSchlaf : (pendingRestore && Array.isArray(pendingRestore.schlaefe) ? pendingRestore.schlaefe : store.schlaefe);
+    store = normalizeStore(base);
     store.backupSig = backupSig(); store.backupAt = pendingAt || stampNow();
-    pendingRestore = null;
+    pendingRestore = null; pendingSchlaf = null;
     $("fileRestore").value = ""; $("restoreConfirm").hidden = true; $("restoreMsg").textContent = "";
+    log("sicherung", "Sicherung eingelesen: " + store.tours.length + " Touren, " + store.schlaefe.length + " Schlafsäcke, " + store.notizen.length + " Notizen");
     persist(); render();
     toast("Sicherung eingelesen.");
   }
 
   // ---------- Start ----------
   $("btnStart").addEventListener("click", startTour);
-  $("btnEnde").addEventListener("click", function(){ $("endConfirm").hidden = false; window.scrollTo(0, 0); });
+  function offeneNotizen(t){ return store.notizen.filter(function(n){ return !n.erledigt && n.tour !== t.nr; }).length; }
+  $("btnEnde").addEventListener("click", function(){
+    var t = activeTour();
+    if(t && offeneNotizen(t) > 0){
+      toast("Bitte zuerst alle Notizen als gelesen markieren (" + offeneNotizen(t) + " offen).");
+      $("tourPrevNotes").scrollIntoView({ block: "start" });
+      return;
+    }
+    var leer = !!t && !tourHatInhalt(t);
+    $("endConfirmText").textContent = leer
+      ? "Diese Tour hat keine Einträge und keine Notizen und wird nicht gespeichert. Tour jetzt verwerfen?"
+      : "Tour jetzt abschließen? Das Tourende wird mit der aktuellen Uhrzeit gespeichert. Danach startet die Sicherung der Daten (abschaltbar unter Konfiguration → Sicherung).";
+    $("btnEndeJa").textContent = leer ? "Tour verwerfen" : "Tour abschließen";
+    $("endConfirm").hidden = false; window.scrollTo(0, 0);
+  });
   $("btnEndeNein").addEventListener("click", function(){ $("endConfirm").hidden = true; });
   $("btnEndeJa").addEventListener("click", function(){
-    var wasActive = !!activeTour();
+    var t0 = activeTour();
+    if(t0 && offeneNotizen(t0) > 0){ $("endConfirm").hidden = true; toast("Bitte zuerst alle Notizen als gelesen markieren."); return; }
+    var hatteEintraege = !!t0 && tourHatInhalt(t0);
     endTour();
     // direkt im selben Tipp, damit das Teilen-Menü auf dem Handy erlaubt ist
-    if(wasActive && store.autoBackup && !readOnly) doBackup();
+    if(hatteEintraege && store.autoBackup && !readOnly) doBackup();
+    else if(hatteEintraege) log("sicherung", "Automatische Sicherung übersprungen (aus oder gesperrt)");
   });
   $("btnAbbruch").addEventListener("click", function(){ resetForm(); toast("Eingabe abgebrochen."); });
   $("btnSpeichern").addEventListener("click", saveEntry);
   $("btnExport").addEventListener("click", doExport);
+  $("btnExportSchlaf").addEventListener("click", doExportSchlaf);
+  $("btnCsvTextSchlaf").addEventListener("click", showCsvTextSchlaf);
   $("btnCsvText").addEventListener("click", showCsvText);
   $("btnCsvCopy").addEventListener("click", copyCsv);
   $("btnWarnOk").addEventListener("click", hideExportWarn);
   $("btnConfig").addEventListener("click", function(){ openConfig(""); });
+  $("btnSchlaf").addEventListener("click", openSchlaf);
+  $("btnNoteNew").addEventListener("click", openNoteForm);
+  $("btnNoteAbbruch").addEventListener("click", closeNoteForm);
+  $("btnNoteSpeichern").addEventListener("click", saveNote);
+  $("btnCfgNotes").addEventListener("click", function(){ configPage = "notizen"; configDirect = false; render(); window.scrollTo(0, 0); });
+  $("btnSchlafAbbruch").addEventListener("click", closeSchlaf);
+  $("btnSchlafSpeichern").addEventListener("click", function(){ saveSchlaf(false); });
+  $("btnSchlafDupJa").addEventListener("click", function(){ saveSchlaf(true); });
+  $("btnSchlafDupNein").addEventListener("click", function(){ hideSchlafDup(); $("sName").focus(); });
+  $("sName").addEventListener("input", hideSchlafDup);
   $("btnConfigLink").addEventListener("click", function(){ openConfig("ausgabe"); });
   $("btnConfigZurueck").addEventListener("click", configBack);
+  $("btnCfgStamm").addEventListener("click", function(){ if(!adminOn) return; configPage = "stamm"; configDirect = false; render(); window.scrollTo(0, 0); });
   $("btnCfgAusgabe").addEventListener("click", function(){ configPage = "ausgabe"; configDirect = false; render(); window.scrollTo(0, 0); });
+  $("btnCfgUsers").addEventListener("click", function(){ if(!adminOn) return; resetUserForm(); configPage = "users"; configDirect = false; render(); window.scrollTo(0, 0); });
+  $("btnUserSpeichern").addEventListener("click", saveUser);
+  $("btnUserAbbruch").addEventListener("click", function(){ resetUserForm(); renderUsers(); });
   $("btnCfgBusart").addEventListener("click", function(){ if(!adminOn) return; configPage = "busart"; configDirect = false; render(); window.scrollTo(0, 0); });
   $("btnBusartReset").addEventListener("click", resetBusart);
+  $("btnCfgLog").addEventListener("click", function(){ configPage = "log"; configDirect = false; render(); window.scrollTo(0, 0); });
+  $("logFilter").addEventListener("change", renderLog);
+  $("btnLogSave").addEventListener("click", function(){ deliverFile("tourerfassung_protokoll_" + stampFile() + ".txt", logAlsText(), "text/plain", "Protokoll gespeichert."); });
+  $("btnLogClear").addEventListener("click", function(){
+    if(!adminOn) return;
+    pendingDelete = { kind: "log", nr: "", idx: -1 };
+    $("delText").textContent = "Protokoll mit " + logArr.length + " Einträgen wirklich leeren? Das kann nicht rückgängig gemacht werden.";
+    $("delConfirm").hidden = false;
+    window.scrollTo(0, 0);
+  });
   $("btnCfgBackup").addEventListener("click", function(){ configPage = "backup"; configDirect = false; render(); window.scrollTo(0, 0); });
-  $("btnBackupSave").addEventListener("click", doBackup);
-  $("chkAutoBackup").addEventListener("change", function(){ store.autoBackup = $("chkAutoBackup").checked; persist(); render(); });
-  $("btnBackupOffer").addEventListener("click", doBackup);
+  $("btnBackupSave").addEventListener("click", function(){ doBackup(); });
+  $("btnSchlafBackup").addEventListener("click", function(){ doBackup("schlaf"); });
+  $("btnBackupSchlaf").addEventListener("click", function(){ doBackup("schlaf"); });
+  $("chkAutoBackup").addEventListener("change", function(){ store.autoBackup = $("chkAutoBackup").checked; log("info", "Automatische Sicherung " + (store.autoBackup ? "ein" : "aus")); persist(); render(); });
+  $("btnBackupOffer").addEventListener("click", function(){ doBackup(); });
   $("btnBackupLater").addEventListener("click", function(){ backupDismissed = true; render(); });
   $("fileRestore").addEventListener("change", onRestoreFile);
   $("btnRestoreNein").addEventListener("click", function(){ pendingRestore = null; $("fileRestore").value = ""; $("restoreConfirm").hidden = true; });
@@ -1558,6 +2324,7 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     // Änderungen aus einem anderen Tab übernehmen, damit nichts überschrieben wird
     if(ev.key !== KEY || readOnly || !ev.newValue) return;
     try{
+      log("info", "Daten aus anderem Tab übernommen");
       var nd = JSON.parse(ev.newValue);
       if(nd && typeof nd === "object" && !Array.isArray(nd) && !(typeof nd.schema === "number" && nd.schema > SCHEMA)){
         store = normalizeStore(nd);
@@ -1566,11 +2333,18 @@ html.admin .cfg-group{border-top-color:rgba(255,255,255,.45)}
     }catch(e){}
   });
   var errShown = false;
-  window.addEventListener("error", function(){
+  window.addEventListener("error", function(ev){
+    try{ log("fehler", "Skriptfehler: " + (ev && ev.message ? ev.message : "unbekannt") + (ev && ev.lineno ? " (Zeile " + ev.lineno + ")" : "")); }catch(e){}
     if(errShown) return;
     errShown = true;
     toast("Ein unerwarteter Fehler ist aufgetreten. Die gespeicherten Daten bleiben erhalten.");
   });
+  log("start", "App " + APPVER + " gestartet; Schema " + SCHEMA + "; " + store.tours.length + " Touren, " + store.schlaefe.length + " Schlafsäcke, " + store.notizen.length + " Notizen" + (readOnly ? "; gesperrt" : "") + "; " + (navigator.onLine === false ? "offline" : "online") + "; " + (/iPhone|iPad/.test(navigator.userAgent) ? "iOS" : (/Android/.test(navigator.userAgent) ? "Android" : "Desktop")));
+  try{
+    if(navigator.storage && navigator.storage.persist){
+      navigator.storage.persist().then(function(ok){ log("info", "Dauerhafter Speicher " + (ok ? "gewährt" : "nicht gewährt (Browser entscheidet)")); });
+    }
+  }catch(e){}
   if(!flexGapSupported()) document.documentElement.className += " nogap";
   if($("datum").type !== "date") $("datum").placeholder = "TT.MM.JJJJ";
   if($("uhrzeit").type !== "time") $("uhrzeit").placeholder = "HH:MM";
