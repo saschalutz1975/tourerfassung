@@ -87,6 +87,16 @@ li.tour:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-
 li.tour .l2::after{content:" ›";font-weight:700}
 .ro{white-space:pre-wrap;word-break:break-word;margin-top:3px;font-size:.92rem}
 .ro b{color:var(--muted);font-weight:600}
+.tmap{position:relative;overflow:hidden;height:300px;border-radius:10px;border:1px solid var(--line);background:#e9e7e1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.tmap img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+.tmap .pin{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;padding:0;border-radius:50%;background:var(--accent);color:var(--accent-text);border:2px solid #fff;font-size:.62rem;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.55);cursor:pointer}
+.tmap .pin.sel{background:var(--danger);color:var(--danger-text);z-index:3}
+.tmap .zb{position:absolute;right:8px;width:34px;height:34px;padding:0;font-size:1.2rem;line-height:1;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--line);z-index:4}
+.tmap .attr{position:absolute;right:0;bottom:0;font-size:.62rem;padding:1px 5px;background:rgba(255,255,255,.75);color:#333;z-index:2}
+.tmap .pop{position:absolute;left:8px;right:52px;bottom:18px;max-height:62%;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem;z-index:5;cursor:default;user-select:text;-webkit-user-select:text}
+.tmap .pop b{font-weight:700}
+.tmap .pop .pst{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.tmap .pop .pst:last-child{margin-bottom:0;padding-bottom:0;border-bottom:0}
 .mapwrap{margin-top:8px}
 .mapwrap svg{display:block;width:100%;height:auto;max-height:170px;border-radius:10px;border:1px solid var(--line)}
 .mapwrap .maplinks{display:flex;gap:14px;margin-top:6px;font-size:.85rem}
@@ -211,23 +221,41 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       <button type="button" id="btnStart" class="primary big">Tour starten</button>
     </div>
     <div class="card">
-      <h2 id="tourListTitle">Bisherige Touren</h2>
+      <h2 id="tourListTitle">Letzte Tour</h2>
       <ul id="tourList"></ul>
     </div>
-    <button type="button" id="btnSchlaf" class="export" style="margin-bottom:10px">Schlafsack erfassen</button>
+    <button type="button" id="btnTouren" class="export" style="margin-bottom:10px">Bisherige Touren</button>
+    <button type="button" id="btnSchlaf" class="export" style="margin-bottom:10px">Schlafsack/Isomatte erfassen</button>
     <button type="button" id="btnConfig" class="export" style="margin-bottom:14px">Konfiguration</button>
   </section>
 
-  <!-- Schlafsack erfassen -->
+  <!-- Bisherige Touren (alle) -->
+  <section id="viewTouren" hidden>
+    <button type="button" id="btnTourenZurueck" class="link">← Zurück zur Übersicht</button>
+    <div class="card">
+      <h2 id="tourenTitle">Bisherige Touren</h2>
+      <ul id="tourListAll"></ul>
+    </div>
+  </section>
+
+  <!-- Schlafsack/Isomatte erfassen -->
   <section id="viewSchlaf" hidden>
     <div class="card">
-      <h2>Schlafsack erfassen</h2>
+      <h2>Schlafsack/Isomatte erfassen</h2>
       <div class="row">
         <div><label for="sDatum" data-tip="Datum der Ausgabe. Vorbelegt mit heute, änderbar.">Datum</label><input id="sDatum" type="date"></div>
         <div><label for="sUhrzeit" data-tip="Uhrzeit der Ausgabe. Vorbelegt mit der aktuellen Zeit, änderbar.">Uhrzeit</label><input id="sUhrzeit" type="time"></div>
       </div>
-      <label for="sName" data-tip="Name der Person, die den Schlafsack erhält.">Name</label>
+      <label for="sName" data-tip="Name der Person, die Schlafsack oder Isomatte erhält. Pflichtfeld.">Name</label>
       <input id="sName" type="text" autocomplete="off">
+      <div class="grp" role="group" aria-labelledby="lblSAusgabe">
+        <span id="lblSAusgabe" class="glabel" data-tip="Ausgegebene Ausrüstung. Mindestens eine Auswahl ist nötig; der Name ist dann Pflicht.">Ausgabe</span>
+        <div class="radios">
+          <label class="radio"><input type="checkbox" id="sChkSchlafsack"> Schlafsack</label>
+          <label class="radio"><input type="checkbox" id="sChkIsomatte"> Isomatte</label>
+        </div>
+        <div id="sNameHint" class="hint warn" hidden>Bitte einen Namen erfassen: Bei Schlafsack oder Isomatte ist der Name Pflicht.</div>
+      </div>
       <div class="actions" id="schlafActions">
         <button type="button" id="btnSchlafAbbruch">Abbruch</button>
         <button type="button" id="btnSchlafSpeichern" class="primary">Speichern</button>
@@ -238,18 +266,19 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       <ul id="schlafList"></ul>
       <button type="button" id="btnSchlafBackup" class="export" style="margin-top:10px">Schlafsack-Sicherung speichern</button>
     </div>
-    <div id="schlafDup" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="schlafDupTitle" aria-describedby="schlafDupText" hidden>
-      <div class="modal-box">
-        <div class="modal-icon" aria-hidden="true">⚠</div>
-        <div id="schlafDupTitle" class="modal-title">ACHTUNG</div>
-        <p id="schlafDupText"></p>
-        <div class="modal-actions">
-          <button type="button" id="btnSchlafDupNein" class="primary">Zurück</button>
-          <button type="button" id="btnSchlafDupJa" class="danger">Trotzdem speichern</button>
-        </div>
+  </section>
+
+  <div id="schlafDup" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="schlafDupTitle" aria-describedby="schlafDupText" hidden>
+    <div class="modal-box">
+      <div class="modal-icon" aria-hidden="true">⚠</div>
+      <div id="schlafDupTitle" class="modal-title">ACHTUNG</div>
+      <p id="schlafDupText"></p>
+      <div class="modal-actions">
+        <button type="button" id="btnSchlafDupNein" class="primary">Zurück</button>
+        <button type="button" id="btnSchlafDupJa" class="danger">Trotzdem speichern</button>
       </div>
     </div>
-  </section>
+  </div>
 
   <!-- Aktive Tour -->
   <section id="viewTour" hidden>
@@ -275,11 +304,18 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       </div>
     </div>
 
-    <div class="card">
-      <h2>Neuer Eintrag</h2>
+    <div id="entryStartCard" class="card">
+      <button type="button" id="btnEntryStart" class="primary" style="width:100%">Neuen Stop erfassen</button>
+      <div class="hint" style="margin-top:8px">Beim Start werden Uhrzeit und Standort ermittelt. Gespeichert wird der Stop erst mit „Speichern“.</div>
+    </div>
+
+    <button type="button" id="btnSchlafTour" class="export" style="margin-bottom:10px">Schlafsack/Isomatte erfassen</button>
+
+    <div id="entryCard" class="card" hidden>
+      <h2>Neuer Stop</h2>
       <div class="row">
-        <div><label for="datum" data-tip="Datum des Eintrags. Vorbelegt mit heute, du kannst es ändern.">Datum</label><input id="datum" type="date"></div>
-        <div><label for="uhrzeit" data-tip="Uhrzeit des Eintrags. Vorbelegt mit der aktuellen Zeit, änderbar.">Uhrzeit</label><input id="uhrzeit" type="time"></div>
+        <div><label for="datum" data-tip="Datum des Stops. Vorbelegt mit heute, du kannst es ändern.">Datum</label><input id="datum" type="date"></div>
+        <div><label for="uhrzeit" data-tip="Uhrzeit des Stops. Vorbelegt mit der aktuellen Zeit, änderbar.">Uhrzeit</label><input id="uhrzeit" type="time"></div>
       </div>
 
       <div class="grp" role="radiogroup" aria-labelledby="lblGeschlecht">
@@ -291,10 +327,10 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
         </div>
       </div>
 
-      <label for="name" data-tip="Name der Person, auf die sich der Eintrag bezieht.">Name</label>
+      <label for="name" data-tip="Name der Person, auf die sich der Stop bezieht.">Name</label>
       <input id="name" type="text" autocomplete="off">
 
-      <label for="besonderheiten" data-tip="Auffälligkeiten oder Besonderheiten zu diesem Eintrag.">Besonderheiten</label>
+      <label for="besonderheiten" data-tip="Auffälligkeiten oder Besonderheiten zu diesem Stop.">Besonderheiten</label>
       <textarea id="besonderheiten"></textarea>
 
       <label for="standort" data-tip="Wird per GPS ermittelt. Änderst du die Adresse von Hand, passen sich die Koordinaten automatisch an.">Standort</label>
@@ -304,6 +340,15 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       <div id="strasseInfo" class="hint"></div>
       <div id="mapBox" hidden>
         <div id="mapLinks" class="mapwrap"></div>
+      </div>
+
+      <div class="grp" role="group" aria-labelledby="lblAusgegeben">
+        <span id="lblAusgegeben" class="glabel" data-tip="Ausgegebene Ausrüstung. Bei jeder Auswahl muss ein Name erfasst werden.">Ausgabe</span>
+        <div class="radios">
+          <label class="radio"><input type="checkbox" id="chkSchlafsack"> Schlafsack</label>
+          <label class="radio"><input type="checkbox" id="chkIsomatte"> Isomatte</label>
+        </div>
+        <div id="ausgabeNameHint" class="hint warn" hidden>Bitte einen Namen erfassen: Bei Schlafsack oder Isomatte ist der Name Pflicht.</div>
       </div>
 
       <label for="bemerkung" data-tip="Freitext für weitere Anmerkungen.">Bemerkung</label>
@@ -341,8 +386,14 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     </div>
 
     <div class="card">
-      <h2 id="entryListTitle">Einträge dieser Tour</h2>
+      <h2 id="entryListTitle">Stops dieser Tour</h2>
       <ul id="entryList"></ul>
+    </div>
+
+    <div class="card" id="tourMapCard" hidden>
+      <h2>Karte dieser Tour</h2>
+      <div class="tmap" id="tourMap"></div>
+      <div class="hint">Punkte = Stops (Nummer = Stop-Nr), antippen für Details; ziehen zum Verschieben, +/− zum Zoomen. Der Kartenhintergrund braucht Internet.</div>
     </div>
   </section>
 
@@ -374,7 +425,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     <div id="cfgAusgabe" hidden>
       <div class="card">
         <h2>Auswahlliste „Ausgabe von:“</h2>
-        <div class="hint">Diese Liste erscheint im Eintrag als Auswahl bei „Ausgabe von:“, z. B. Schlafsack.</div>
+        <div class="hint">Diese Liste erscheint im Stop als Auswahl bei „Ausgabe von:“, z. B. Schlafsack.</div>
         <div class="row" style="margin-top:10px">
           <div><input id="cfgNew" type="text" maxlength="60" placeholder="Neues Teil, z. B. Schlafsack" autocomplete="off"></div>
           <div style="flex:0 0 auto"><button type="button" id="btnCfgAdd" class="primary">Hinzufügen</button></div>
@@ -397,7 +448,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     <div id="cfgLog" hidden>
       <div class="card">
         <h2>Protokoll</h2>
-        <div class="hint">Das erweiterte Protokoll hält Starts, Touren, Einträge, Notizen, Schlafsäcke, Sicherungen, Exporte, Anmeldungen und Fehler fest (ohne Namen und Freitexte, höchstens 1000 Zeilen). Es liegt getrennt von den Tourdaten, ist zusätzlich in einer zweiten Browser-Datenbank gespiegelt und bleibt beim Leeren des Caches und beim Einlesen einer Sicherung erhalten. Beim Löschen aller Websitedaten geht es verloren; speichere es dafür als Datei.</div>
+        <div class="hint">Das erweiterte Protokoll hält Starts, Touren, Stops, Notizen, Schlafsäcke, Sicherungen, Exporte, Anmeldungen und Fehler fest (ohne Namen und Freitexte, höchstens 1000 Zeilen). Es liegt getrennt von den Tourdaten, ist zusätzlich in einer zweiten Browser-Datenbank gespiegelt und bleibt beim Leeren des Caches und beim Einlesen einer Sicherung erhalten. Beim Löschen aller Websitedaten geht es verloren; speichere es dafür als Datei.</div>
         <label for="logFilter">Anzeige</label>
         <select id="logFilter"><option value="alle">Alle Einträge</option><option value="warn">Nur Warnungen und Fehler</option></select>
         <div id="logInfo" class="hint"></div>
@@ -409,7 +460,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     <div id="cfgBackup" hidden>
       <div class="card">
         <h2>Sicherung</h2>
-        <div class="hint">Speichert Touren, Einträge, Notizen und Einstellungen in einer Datei und die Schlafsäcke in einer zweiten Datei (jeweils JSON). Mit diesen Dateien lassen sich die Daten auf diesem oder einem anderen Gerät wieder einlesen. Für die Auswertung gibt es weiterhin den CSV-Export.</div>
+        <div class="hint">Speichert Touren, Stops, Notizen und Einstellungen in einer Datei und die Schlafsäcke in einer zweiten Datei (jeweils JSON). Mit diesen Dateien lassen sich die Daten auf diesem oder einem anderen Gerät wieder einlesen. Für die Auswertung gibt es weiterhin den CSV-Export.</div>
         <div id="backupInfo" class="hint" style="margin-top:6px"></div>
         <label style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="checkbox" id="chkAutoBackup" style="width:auto;margin:0"> <span>Beim Abschließen einer Tour automatisch eine Sicherung speichern</span></label>
         <button type="button" id="btnBackupSave" class="primary export" style="margin-top:10px">Sicherung speichern (Touren und Schlafsäcke)</button>
@@ -441,7 +492,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     <div id="cfgAdmin" hidden>
       <div class="card" id="admLogin">
         <h2>Admin-Modus</h2>
-        <div class="hint">Mit dem Admin-Modus kannst du Touren, Einträge, Schlafsäcke und Notizen löschen und Benutzer verwalten. Er endet beim Abmelden oder beim Neuladen der Seite.</div>
+        <div class="hint">Mit dem Admin-Modus kannst du Touren, Stops, Schlafsäcke und Notizen löschen und Benutzer verwalten. Er endet beim Abmelden oder beim Neuladen der Seite.</div>
         <label for="admUser">Benutzername</label>
         <input id="admUser" type="text" autocomplete="off" autocapitalize="off" autocorrect="off">
         <label for="admPass">Passwort</label>
@@ -521,12 +572,17 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       </div>
       <div id="detailAdmin" hidden><button type="button" id="btnDelTourDetail" class="danger" style="margin-top:10px">Tour löschen</button></div>
     </div>
+    <div class="card" id="detailMapCard" hidden>
+      <h2 id="detailMapTitle">Karte</h2>
+      <div class="tmap" id="detailMap"></div>
+      <div class="hint">Punkte = Stops (Nummer = Stop-Nr), antippen für Details; ziehen zum Verschieben, +/− zum Zoomen. Der Kartenhintergrund braucht Internet.</div>
+    </div>
     <div class="card" id="detailNotes" hidden>
       <h2 id="detailNotesTitle">Notizen</h2>
       <ul id="detailNotesList"></ul>
     </div>
     <div class="card">
-      <h2 id="detailTitle">Einträge</h2>
+      <h2 id="detailTitle">Stops</h2>
       <ul id="detailList"></ul>
     </div>
   </section>
@@ -546,7 +602,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
   // ---------- Protokoll (Log) ----------
   // Liegt getrennt von den Tourdaten (eigener Schlüssel), wird zusätzlich in IndexedDB gespiegelt
   // und bleibt beim Leeren des Caches und beim Einlesen einer Sicherung erhalten. Keine Namen, keine Freitexte.
-  var APPVER = "2.25";
+  var APPVER = "2.34";
   var LOGKEY = KEY + "_log", LOGMAX = 1000;
   var logArr = [], idbTimer = null, logWasLost = false;
   function stampSek(){
@@ -610,6 +666,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
   var locTimer = null;
   var storageOk = true;
   var detailNr = "";
+  var tourenOpen = false;   // Seite „Bisherige Touren“
   var configOpen = false;
   var configPage = "";
   var configDirect = false;
@@ -627,11 +684,14 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       t.notizen.forEach(function(x){ ["id", "rolle", "text", "von", "erstellt", "erstelltTour", "quittiert", "quittiertTour"].forEach(function(k){ x[k] = asStr(x[k]); }); });
       t.entries = Array.isArray(t.entries) ? t.entries.filter(function(e){ return e && typeof e === "object"; }) : [];
       t.entries.forEach(function(e){
-        ["datum", "uhrzeit", "ausgabe", "besonderheiten", "geschlecht", "name", "standort", "bemerkung", "anzahl"].forEach(function(k){ e[k] = asStr(e[k]); });
+        ["datum", "uhrzeit", "ausgabe", "besonderheiten", "geschlecht", "name", "standort", "bemerkung", "anzahl", "schlafsack", "isomatte"].forEach(function(k){ e[k] = asStr(e[k]); });
       });
     });
     s.schlaefe = Array.isArray(s.schlaefe) ? s.schlaefe.filter(function(e){ return e && typeof e === "object"; }) : [];
-    s.schlaefe.forEach(function(e){ ["datum", "uhrzeit", "name"].forEach(function(k){ e[k] = asStr(e[k]); }); });
+    s.schlaefe.forEach(function(e){
+      ["datum", "uhrzeit", "name", "schlafsack", "isomatte"].forEach(function(k){ e[k] = asStr(e[k]); });
+      if(e.schlafsack === "" && e.isomatte === "") e.schlafsack = "Ja";   // ältere Erfassungen waren immer Schlafsäcke
+    });
     s.notizen = Array.isArray(s.notizen) ? s.notizen.filter(function(n){ return n && typeof n === "object" && asStr(n.text); }) : [];
     s.notizen.forEach(function(n, i){
       ["id", "text", "von", "zeit", "tour", "erledigtZeit", "erledigtTour"].forEach(function(k){ n[k] = asStr(n[k]); });
@@ -811,7 +871,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     hideExportWarn();
     render();
     log("tour", "Tour " + t.nr + " verworfen (leer)");
-    toast("Tour " + t.nr + " hatte keine Einträge und Notizen und wurde nicht gespeichert.");
+    toast("Tour " + t.nr + " hatte keine Stops und Notizen und wurde nicht gespeichert.");
   }
 
   function endTour(){
@@ -824,7 +884,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     $("endConfirm").hidden = true;
     hideExportWarn();
     render();
-    log("tour", "Tour " + t.nr + " abgeschlossen (" + t.entries.length + " Einträge)");
+    log("tour", "Tour " + t.nr + " abgeschlossen (" + t.entries.length + " Stops)");
     toast("Tour " + t.nr + " abgeschlossen.");
   }
 
@@ -880,14 +940,51 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     $("ausgabe").value = "";
     setGeschlecht();
     $("anzahl").value = "";
+    $("chkSchlafsack").checked = false; $("chkIsomatte").checked = false;
+    $("ausgabeNameHint").hidden = true;
     $("name").value = "";
     $("standort").value = "";
     $("bemerkung").value = "";
     updateMap();
-    locate();
   }
+  // Eintrag starten: Formular öffnen, Datum, Uhrzeit und Standort jetzt ermitteln
+  var entryOpen = false;
+  function startEntry(){
+    if(!activeTour()) return;
+    resetForm();
+    entryOpen = true;
+    render();
+    locate();
+    log("eintrag", "Stop gestartet");
+    $("entryCard").scrollIntoView({ block: "start" });
+  }
+  function closeEntry(){ entryOpen = false; resetForm(); render(); }
 
-  function saveEntry(){
+  // Gibt es zu diesem Namen schon eine Ausgabe (Schlafsack/Isomatte)? In der Schlafsack/Isomatte-Liste und in den Stops aller Touren.
+  function sortKey(d, u){ var m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(d || ""); return (m ? m[3] + m[2] + m[1] : "") + (u || ""); }
+  function ausgabeFor(name){
+    var key = nameKey(name), n = 0, last = null;
+    function see(e){
+      if(nameKey(e.name) !== key) return;
+      n++;
+      if(!last || sortKey(e.datum, e.uhrzeit) >= sortKey(last.datum, last.uhrzeit)) last = e;
+    }
+    store.schlaefe.forEach(see);
+    store.tours.forEach(function(t){ t.entries.forEach(function(e){ if(e.schlafsack || e.isomatte) see(e); }); });
+    return { n: n, last: last };
+  }
+  function showDup(info, name, mode){
+    dupMode = mode;
+    $("schlafDupText").textContent = "Für „" + name + "“ " + (info.n === 1 ? "wurde bereits eine Ausgabe (Schlafsack/Isomatte) erfasst" : "wurden bereits " + info.n + " Ausgaben (Schlafsack/Isomatte) erfasst") +
+      " (zuletzt am " + info.last.datum + " um " + info.last.uhrzeit + "). Trotzdem erneut speichern?";
+    $("schlafDup").hidden = false;
+    log("schlafsack", "Warnung: Name bereits vorhanden (" + info.n + "x)" + (mode === "stop" ? " im Stop" : ""));
+    try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){}
+    $("btnSchlafDupNein").focus();
+  }
+  var dupMode = "schlaf";
+
+  function saveEntry(force){
     var t = activeTour();
     if(!t){ toast("Keine Tour aktiv."); return; }
     // Leere Einträge verhindern: Datum, Uhrzeit und Standort sind vorbelegt und zählen nicht
@@ -896,11 +993,24 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       $("besonderheiten").value.trim() !== "" ||
       $("bemerkung").value.trim() !== "" ||
       $("anzahl").value.trim() !== "" ||
+      $("chkSchlafsack").checked || $("chkIsomatte").checked ||
       $("ausgabe").value.trim() !== "";
     if(!hatInhalt){
-      toast("Leerer Eintrag: Bitte mindestens Geschlecht, Name, Besonderheiten, Bemerkung, Anzahl oder Ausgabe ausfüllen.");
+      toast("Leerer Stop: Bitte mindestens Geschlecht, Name, Besonderheiten, Bemerkung, Anzahl oder Ausgabe ausfüllen.");
       return;
     }
+    if(($("chkSchlafsack").checked || $("chkIsomatte").checked) && $("name").value.trim() === ""){
+      $("ausgabeNameHint").hidden = false;
+      toast("Bitte einen Namen erfassen: Bei Schlafsack oder Isomatte ist der Name Pflicht.");
+      log("warnung", "Stop nicht gespeichert: Name fehlt bei Schlafsack/Isomatte");
+      $("name").focus();
+      return;
+    }
+    if(force !== true && ($("chkSchlafsack").checked || $("chkIsomatte").checked)){
+      var info = ausgabeFor($("name").value);
+      if(info.n > 0){ showDup(info, $("name").value.replace(/\s+/g, " ").trim(), "stop"); return; }
+    }
+    hideSchlafDup();
     var isoD = normDate($("datum").value);
     if(!isoD){ toast("Bitte ein gültiges Datum eingeben (TT.MM.JJJJ)."); return; }
     var timeV = normTime($("uhrzeit").value);
@@ -919,13 +1029,16 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       name: $("name").value,
       standort: $("standort").value,
       bemerkung: $("bemerkung").value,
-      anzahl: $("anzahl").value.trim()
+      anzahl: $("anzahl").value.trim(),
+      schlafsack: $("chkSchlafsack").checked ? "Ja" : "",
+      isomatte: $("chkIsomatte").checked ? "Ja" : ""
     });
     persist();
-    log("eintrag", "Eintrag " + t.entries.length + " gespeichert in Tour " + t.nr);
-    render();
+    log("eintrag", "Stop " + t.entries.length + " gespeichert in Tour " + t.nr);
+    entryOpen = false;
     resetForm();
-    toast("Eintrag gespeichert.");
+    render();
+    toast("Stop gespeichert.");
   }
 
   // ---------- Schlafsack erfassen ----------
@@ -934,6 +1047,8 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     $("sDatum").value = $("sDatum").type === "date" ? todayStr() : deDate(todayStr());
     $("sUhrzeit").value = nowStr();
     $("sName").value = "";
+    $("sChkSchlafsack").checked = false; $("sChkIsomatte").checked = false;
+    $("sNameHint").hidden = true;
   }
   function openSchlaf(){
     schlafOpen = true;
@@ -953,31 +1068,30 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
   function saveSchlaf(force){
     if(readOnly){ toast("Speichern ist gesperrt: Die Daten stammen aus einer neueren App-Version."); return; }
     var name = $("sName").value.replace(/\s+/g, " ").trim();
-    if(name === ""){ toast("Bitte einen Namen eingeben."); return; }
+    var cS = $("sChkSchlafsack").checked, cI = $("sChkIsomatte").checked;
+    if(!cS && !cI){ toast("Bitte Schlafsack und/oder Isomatte auswählen."); return; }
+    if(name === ""){
+      $("sNameHint").hidden = false;
+      toast("Bitte einen Namen erfassen: Bei Schlafsack oder Isomatte ist der Name Pflicht.");
+      log("warnung", "Ausgabe nicht gespeichert: Name fehlt");
+      $("sName").focus();
+      return;
+    }
     var isoD = normDate($("sDatum").value);
     if(!isoD){ toast("Bitte ein gültiges Datum eingeben (TT.MM.JJJJ)."); return; }
     var timeV = normTime($("sUhrzeit").value);
     if(!timeV){ toast("Bitte eine gültige Uhrzeit eingeben (HH:MM)."); return; }
     if(force !== true){
-      var key = nameKey(name), prev = null, anzahl = 0;
-      store.schlaefe.forEach(function(e){ if(nameKey(e.name) === key){ prev = e; anzahl++; } });
-      if(prev){
-        $("schlafDupText").textContent = "Für „" + name + "“ " + (anzahl === 1 ? "wurde bereits ein Schlafsack erfasst" : "wurden bereits " + anzahl + " Schlafsäcke erfasst") +
-          " (zuletzt am " + prev.datum + " um " + prev.uhrzeit + "). Trotzdem erneut speichern?";
-        $("schlafDup").hidden = false;
-        log("schlafsack", "Warnung: Name bereits vorhanden (" + anzahl + "x)");
-        try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){}
-        $("btnSchlafDupNein").focus();
-        return;
-      }
+      var info = ausgabeFor(name);
+      if(info.n > 0){ showDup(info, name, "schlaf"); return; }
     }
     hideSchlafDup();
-    store.schlaefe.push({ datum: deDate(isoD), uhrzeit: timeV, name: name });
+    store.schlaefe.push({ datum: deDate(isoD), uhrzeit: timeV, name: name, schlafsack: cS ? "Ja" : "", isomatte: cI ? "Ja" : "" });
     persist();
-    log("schlafsack", "Schlafsack erfasst (gesamt " + store.schlaefe.length + (force === true ? ", trotz Warnung" : "") + ")");
+    log("schlafsack", "Schlafsack/Isomatte erfasst (" + (cS ? "Schlafsack" : "") + (cS && cI ? ", " : "") + (cI ? "Isomatte" : "") + "; gesamt " + store.schlaefe.length + (force === true ? ", trotz Warnung" : "") + ")");
     resetSchlaf();
     render();
-    toast("Schlafsack erfasst.");
+    toast("Erfasst: " + (cS ? "Schlafsack" : "") + (cS && cI ? " und " : "") + (cI ? "Isomatte" : "") + ".");
   }
   function renderSchlaf(){
     var ul = $("schlafList");
@@ -985,12 +1099,12 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     var n = store.schlaefe.length;
     $("btnSchlafBackup").hidden = n === 0;
     $("schlafTitle").textContent = (adminOn ? "Alle erfassten (" + n + ")" : "Zuletzt erfasst (" + n + " insgesamt)");
-    if(n === 0){ ul.appendChild(el("li", "", "Noch kein Schlafsack erfasst.")); return; }
+    if(n === 0){ ul.appendChild(el("li", "", "Noch nichts erfasst.")); return; }
     var start = adminOn ? 0 : Math.max(0, n - 5);
     for(var i = n - 1; i >= start; i--){
       (function(idx){
         var e = store.schlaefe[idx];
-        var li = el("li", "", e.datum + " " + e.uhrzeit + " · " + (e.name || "ohne Name"));
+        var li = el("li", "", e.datum + " " + e.uhrzeit + " · " + (e.name || "ohne Name") + " · " + [e.schlafsack ? "Schlafsack" : "", e.isomatte ? "Isomatte" : ""].filter(Boolean).join(", "));
         if(adminOn){
           var b = el("button", "danger small", "Eintrag löschen");
           b.type = "button"; b.style.display = "block";
@@ -1006,7 +1120,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     var e = store.schlaefe[idx];
     if(!e) return;
     pendingDelete = { kind: "schlaf", nr: "", idx: idx };
-    $("delText").textContent = "Schlafsack für „" + (e.name || "ohne Name") + "“ (" + e.datum + " " + e.uhrzeit + ") wirklich löschen? Das kann nicht rückgängig gemacht werden.";
+    $("delText").textContent = "Ausgabe (Schlafsack/Isomatte) für „" + (e.name || "ohne Name") + "“ (" + e.datum + " " + e.uhrzeit + ") wirklich löschen? Das kann nicht rückgängig gemacht werden.";
     $("delConfirm").hidden = false;
     window.scrollTo(0, 0);
   }
@@ -1144,10 +1258,15 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     if(t) detailNr = "";
     var dt = detailNr ? findTour(detailNr) : null;
     if(!dt) detailNr = "";
-    $("viewStart").hidden = !!t || !!dt || configOpen || schlafOpen;
-    $("viewSchlaf").hidden = !(schlafOpen && !t && !dt && !configOpen);
+    if(t) tourenOpen = false;
+    $("viewStart").hidden = !!t || !!dt || configOpen || schlafOpen || tourenOpen;
+    $("viewTouren").hidden = !(tourenOpen && !t && !dt && !configOpen && !schlafOpen);
+    $("viewSchlaf").hidden = !(schlafOpen && !dt && !configOpen);
     if(!$("viewSchlaf").hidden) renderSchlaf();
-    $("viewTour").hidden = !t || configOpen;
+    $("viewTour").hidden = !t || configOpen || schlafOpen;
+    if(!t) entryOpen = false;
+    $("entryCard").hidden = !(t && entryOpen);
+    $("entryStartCard").hidden = !t || entryOpen;
     $("viewDetail").hidden = !dt || configOpen;
     $("viewConfig").hidden = !configOpen;
     var onExport = adminOn && configOpen && configPage === "export";
@@ -1160,11 +1279,12 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     $("exportHint").textContent = store.tours.length === 0 ? "Es gibt noch keine Touren zum Exportieren." : "Der Export ist verfügbar, sobald alle Touren abgeschlossen sind.";
     if(!canExport){ hideExportWarn(); if(fallbackQuelle === "tour") $("csvFallback").style.display = "none"; }
     if(!onExport && fallbackQuelle === "schlaf") $("csvFallback").style.display = "none";
-    $("btnEnde").hidden = !t || configOpen;
-    var barTxt = configOpen ? "Konfiguration" : (t ? "Tour " + t.nr : (dt ? "Tour " + dt.nr : (schlafOpen ? "Schlafsack erfassen" : "Tourerfassung")));
+    $("btnEnde").hidden = !t || configOpen || schlafOpen;
+    var barTxt = configOpen ? "Konfiguration" : (schlafOpen ? "Schlafsack/Isomatte erfassen" : (tourenOpen && !t && !dt) ? "Bisherige Touren" : t ? "Tour " + t.nr : (dt ? "Tour " + dt.nr : "Tourerfassung"));
     $("barTitle").textContent = barTxt + (adminOn ? " · Admin" : "");
     if(!t) $("endConfirm").hidden = true;
     if(dt) renderDetail(dt);
+    renderTourMaps(t, dt);
     if((configPage === "busart" || configPage === "zaehler" || configPage === "export" || configPage === "users" || configPage === "ausgabe" || configPage === "stamm") && !adminOn) configPage = "";
     $("btnCfgStamm").hidden = !adminOn;
     $("cfgStamm").hidden = !(configOpen && configPage === "stamm");
@@ -1201,14 +1321,14 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     if(t){
       $("infoNr").textContent = t.nr;
       $("tourAdmin").hidden = !adminOn;
-      $("btnDelTourActive").textContent = t.entries.length ? "Tour löschen (erst nach Löschen aller Einträge)" : "Tour löschen";
+      $("btnDelTourActive").textContent = t.entries.length ? "Tour löschen (erst nach Löschen aller Stops)" : "Tour löschen";
       $("btnDelTourActive").style.opacity = t.entries.length ? ".55" : "";
       $("infoStart").textContent = t.start;
       var ul = $("entryList");
       ul.textContent = "";
-      $("entryListTitle").textContent = "Einträge dieser Tour (" + t.entries.length + ")";
+      $("entryListTitle").textContent = "Stops dieser Tour (" + t.entries.length + ")";
       if(t.entries.length === 0){
-        var li0 = el("li"); li0.appendChild(el("div", "l2", "Noch keine Einträge.")); ul.appendChild(li0);
+        var li0 = el("li"); li0.appendChild(el("div", "l2", "Noch keine Stops.")); ul.appendChild(li0);
       }
       t.entries.slice().reverse().forEach(function(en, ri){
         var li = el("li");
@@ -1223,13 +1343,22 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       });
     }
 
-    var tl = $("tourList");
+    fillTourList($("tourList"), 1);
+    $("tourListTitle").textContent = "Letzte Tour";
+    if($("viewTouren") && !$("viewTouren").hidden){
+      fillTourList($("tourListAll"), 0);
+      $("tourenTitle").textContent = "Alle bisherigen Touren (" + store.tours.length + ")";
+    }
+  }
+  // Liste der Touren (neueste zuerst); limit 0 = alle
+  function fillTourList(tl, limit){
     tl.textContent = "";
-    $("tourListTitle").textContent = "Bisherige Touren (" + store.tours.length + ")";
     if(store.tours.length === 0){
       var li1 = el("li"); li1.appendChild(el("div", "l2", "Noch keine Touren.")); tl.appendChild(li1);
     }
-    store.tours.slice().reverse().slice(0, 20).forEach(function(tr){
+    var arr = store.tours.slice().reverse();
+    if(limit) arr = arr.slice(0, limit);
+    arr.forEach(function(tr){
       var li = el("li", "tour");
       li.tabIndex = 0;
       li.setAttribute("role", "button");
@@ -1239,7 +1368,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       l1.appendChild(el("span", "", tr.nr));
       l1.appendChild(el("span", "tag" + (tr.end ? "" : " run"), tr.end ? "beendet" : "läuft"));
       li.appendChild(l1);
-      li.appendChild(el("div", "l2", "Start " + tr.start + (tr.end ? " · Ende " + tr.end : "") + " · " + tr.entries.length + " Einträge"));
+      li.appendChild(el("div", "l2", "Start " + tr.start + (tr.end ? " · Ende " + tr.end : "") + " · " + tr.entries.length + " Stops"));
       tl.appendChild(li);
     });
   }
@@ -1496,7 +1625,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
   function renderDetail(t){
     $("dNr").textContent = t.nr;
     $("detailAdmin").hidden = !adminOn;
-    $("btnDelTourDetail").textContent = t.entries.length ? "Tour löschen (erst nach Löschen aller Einträge)" : "Tour löschen";
+    $("btnDelTourDetail").textContent = t.entries.length ? "Tour löschen (erst nach Löschen aller Stops)" : "Tour löschen";
     $("btnDelTourDetail").style.opacity = t.entries.length ? ".55" : "";
     $("dStatus").textContent = t.end ? "beendet" : "läuft";
     $("dStart").textContent = t.start;
@@ -1512,19 +1641,19 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       li.appendChild(el("div", "note-meta", m));
       nl.appendChild(li);
     });
-    $("detailTitle").textContent = "Einträge (" + t.entries.length + ")";
+    $("detailTitle").textContent = "Stops (" + t.entries.length + ")";
     var ul = $("detailList");
     ul.textContent = "";
     if(t.entries.length === 0){
-      var li0 = el("li"); li0.appendChild(el("div", "l2", "Keine Einträge in dieser Tour.")); ul.appendChild(li0);
+      var li0 = el("li"); li0.appendChild(el("div", "l2", "Keine Stops in dieser Tour.")); ul.appendChild(li0);
     }
     t.entries.forEach(function(en, i){
       var li = el("li");
       var l1 = el("div", "l1");
-      l1.appendChild(el("span", "", "Eintrag " + (i + 1)));
+      l1.appendChild(el("span", "", "Stop " + (i + 1)));
       l1.appendChild(el("span", "", en.datum + " " + en.uhrzeit));
       li.appendChild(l1);
-      [["Geschlecht", en.geschlecht], ["Name", en.name], ["Besonderheiten", en.besonderheiten], ["Standort", en.standort], ["Bemerkung", en.bemerkung], ["Anzahl Personen", en.anzahl], ["Ausgabe von", en.ausgabe]].forEach(function(f){
+      [["Geschlecht", en.geschlecht], ["Name", en.name], ["Besonderheiten", en.besonderheiten], ["Standort", en.standort], ["Bemerkung", en.bemerkung], ["Anzahl Personen", en.anzahl], ["Schlafsack", en.schlafsack], ["Isomatte", en.isomatte], ["Ausgabe von", en.ausgabe]].forEach(function(f){
         var d = el("div", "ro");
         d.appendChild(el("b", "", f[0] + ": "));
         d.appendChild(document.createTextNode(f[1] ? f[1] : "–"));
@@ -1537,6 +1666,135 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     });
   }
 
+  // ---------- Tourkarte (eigene Kartenansicht mit OpenStreetMap-Kacheln) ----------
+  var TILE = 256;
+  function mercX(lon, z){ return (lon + 180) / 360 * TILE * Math.pow(2, z); }
+  function mercY(lat, z){
+    var r = lat * Math.PI / 180;
+    return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * TILE * Math.pow(2, z);
+  }
+  function unMercX(x, z){ return x / (TILE * Math.pow(2, z)) * 360 - 180; }
+  function unMercY(y, z){ var n = Math.PI - 2 * Math.PI * y / (TILE * Math.pow(2, z)); return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); }
+  function stopPoints(t){
+    var pts = [];
+    t.entries.forEach(function(en, i){
+      var c = parseCoords(en.standort);
+      if(c) pts.push({ n: i + 1, lat: c.lat, lon: c.lon, en: en });
+    });
+    return pts;
+  }
+  var mapSig = {};   // je Kartenfeld: Signatur der zuletzt gezeichneten Daten
+  function showTourMap(box, card, t){
+    var pts = stopPoints(t);
+    card.hidden = pts.length === 0;
+    if(pts.length === 0){ mapSig[box.id] = ""; return; }
+    var W = box.clientWidth || 320, H = box.clientHeight || 300;
+    var sig = t.nr + "|" + W + "|" + pts.map(function(p){ return p.n + ":" + p.lat + "," + p.lon + "," + p.en.name + p.en.uhrzeit + p.en.geschlecht + p.en.besonderheiten + p.en.bemerkung + p.en.anzahl + p.en.schlafsack + p.en.isomatte; }).join(";");
+    if(mapSig[box.id] === sig) return;
+    mapSig[box.id] = sig;
+    box.textContent = "";
+    // Ausschnitt: alle Punkte passend, höchstens Zoomstufe 18
+    var minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+    pts.forEach(function(p){ minLat = Math.min(minLat, p.lat); maxLat = Math.max(maxLat, p.lat); minLon = Math.min(minLon, p.lon); maxLon = Math.max(maxLon, p.lon); });
+    var z = 18;
+    while(z > 2 && (mercX(maxLon, z) - mercX(minLon, z) > W - 70 || mercY(minLat, z) - mercY(maxLat, z) > H - 70)) z--;
+    var st = { z: z, cx: (mercX(minLon, z) + mercX(maxLon, z)) / 2, cy: (mercY(minLat, z) + mercY(maxLat, z)) / 2, sel: -1 };
+    var layer = el("div"); layer.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%";
+    var pop = el("div", "pop"); pop.hidden = true;
+    var attr = el("div", "attr", "© OpenStreetMap-Mitwirkende");
+    var zin = el("button", "zb", "+"), zout = el("button", "zb", "−");
+    zin.type = zout.type = "button"; zin.style.top = "8px"; zout.style.top = "48px";
+    zin.setAttribute("aria-label", "Vergrößern"); zout.setAttribute("aria-label", "Verkleinern");
+    box.appendChild(layer); box.appendChild(attr); box.appendChild(zin); box.appendChild(zout); box.appendChild(pop);
+    function px(p){ return { x: mercX(p.lon, st.z) - st.cx + W / 2, y: mercY(p.lat, st.z) - st.cy + H / 2 }; }
+    function draw(){
+      layer.textContent = "";
+      var x0 = Math.floor((st.cx - W / 2) / TILE), x1 = Math.floor((st.cx + W / 2) / TILE);
+      var y0 = Math.floor((st.cy - H / 2) / TILE), y1 = Math.floor((st.cy + H / 2) / TILE);
+      var maxT = Math.pow(2, st.z);
+      for(var tx = x0; tx <= x1; tx++){
+        for(var ty = y0; ty <= y1; ty++){
+          if(ty < 0 || ty >= maxT) continue;
+          var im = document.createElement("img");
+          im.alt = ""; im.draggable = false; im.decoding = "async";
+          im.style.left = Math.round(tx * TILE - st.cx + W / 2) + "px";
+          im.style.top = Math.round(ty * TILE - st.cy + H / 2) + "px";
+          im.onerror = function(){ this.style.display = "none"; };
+          im.src = "https://tile.openstreetmap.org/" + st.z + "/" + (((tx % maxT) + maxT) % maxT) + "/" + ty + ".png";
+          layer.appendChild(im);
+        }
+      }
+      pts.forEach(function(p, idx){
+        var q = px(p);
+        var b = el("button", "pin" + (idx === st.sel ? " sel" : ""), String(p.n));
+        b.type = "button";
+        b.style.left = q.x + "px"; b.style.top = q.y + "px";
+        b.setAttribute("aria-label", "Stop " + p.n);
+        b.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
+        b.addEventListener("click", function(ev){ ev.stopPropagation(); selectPin(idx); });
+        layer.appendChild(b);
+      });
+    }
+    function selectPin(idx){
+      st.sel = idx;
+      var q0 = px(pts[idx]);
+      // alle Stops am (fast) gleichen Punkt gemeinsam anzeigen
+      var group = pts.filter(function(p){ var q = px(p); return Math.abs(q.x - q0.x) < 14 && Math.abs(q.y - q0.y) < 14; });
+      pop.textContent = "";
+      group.forEach(function(p){
+        var en = p.en, d = el("div", "pst");
+        d.appendChild(el("b", "", "Stop " + p.n + " · " + en.datum + " " + en.uhrzeit));
+        [["Geschlecht", en.geschlecht], ["Name", en.name], ["Besonderheiten", en.besonderheiten], ["Standort", en.standort], ["Bemerkung", en.bemerkung], ["Anzahl Personen", en.anzahl], ["Schlafsack", en.schlafsack], ["Isomatte", en.isomatte]].forEach(function(f){
+          if(!f[1]) return;
+          var r = el("div"); r.appendChild(el("b", "", f[0] + ": ")); r.appendChild(document.createTextNode(f[1])); d.appendChild(r);
+        });
+        pop.appendChild(d);
+      });
+      pop.hidden = false;
+      draw();
+    }
+    function closePop(){ pop.hidden = true; st.sel = -1; draw(); }
+    function zoom(dz){
+      var nz = Math.max(2, Math.min(19, st.z + dz));
+      if(nz === st.z) return;
+      var f = Math.pow(2, nz - st.z);
+      st.cx *= f; st.cy *= f; st.z = nz;
+      draw();
+    }
+    zin.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
+    zout.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
+    zin.addEventListener("click", function(ev){ ev.stopPropagation(); zoom(1); });
+    zout.addEventListener("click", function(ev){ ev.stopPropagation(); zoom(-1); });
+    pop.addEventListener("pointerdown", function(ev){ ev.stopPropagation(); });
+    // Verschieben per Ziehen; kurzer Tipp auf freie Fläche schließt die Details
+    var drag = null;
+    box.addEventListener("pointerdown", function(ev){
+      drag = { x: ev.clientX, y: ev.clientY, moved: false };
+      try{ box.setPointerCapture(ev.pointerId); }catch(e){}
+    });
+    box.addEventListener("pointermove", function(ev){
+      if(!drag) return;
+      var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if(!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      drag.moved = true;
+      st.cx -= dx; st.cy -= dy; drag.x = ev.clientX; drag.y = ev.clientY;
+      if(!drag.raf){ drag.raf = requestAnimationFrame(function(){ if(drag) drag.raf = 0; draw(); }); }
+    });
+    var endDrag = function(){
+      if(!drag) return;
+      var moved = drag.moved; drag = null;
+      if(!moved && !pop.hidden) closePop();
+    };
+    box.addEventListener("pointerup", endDrag);
+    box.addEventListener("pointercancel", function(){ drag = null; });
+    draw();
+  }
+  function renderTourMaps(t, dt){
+    if(dt){ $("detailMapTitle").textContent = "Karte (" + stopPoints(dt).length + " von " + dt.entries.length + " Stops mit Standort)"; showTourMap($("detailMap"), $("detailMapCard"), dt); }
+    if(t){ showTourMap($("tourMap"), $("tourMapCard"), t); }
+  }
+  window.addEventListener("resize", function(){ try{ renderTourMaps(activeTour(), detailNr ? findTour(detailNr) : null); }catch(e){} });
+
   // ---------- Export ----------
   function showExportWarn(offen){
     var ul = $("warnList");
@@ -1544,7 +1802,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     offen.forEach(function(t){
       var li = el("li");
       li.appendChild(el("div", "l1", t.nr));
-      li.appendChild(el("div", "l2", "Start " + t.start + " · " + t.entries.length + " Einträge · noch nicht abgeschlossen"));
+      li.appendChild(el("div", "l2", "Start " + t.start + " · " + t.entries.length + " Stops · noch nicht abgeschlossen"));
       ul.appendChild(li);
     });
     $("exportWarn").hidden = false;
@@ -1756,7 +2014,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
   }
 
   function delBtn(kind, nr, idx){
-    var b = el("button", "danger small", "Eintrag löschen");
+    var b = el("button", "danger small", "Stop löschen");
     b.type = "button";
     b.style.marginTop = "8px";
     b.addEventListener("click", function(){ askDelete(kind, nr, idx); });
@@ -1776,13 +2034,13 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     var t = findTour(nr);
     if(!t) return;
     if(kind === "tour" && t.entries.length > 0){
-      toast("Die Tour kann erst gelöscht werden, wenn alle Einträge gelöscht sind (" + t.entries.length + " vorhanden).");
+      toast("Die Tour kann erst gelöscht werden, wenn alle Stops gelöscht sind (" + t.entries.length + " vorhanden).");
       return;
     }
     pendingDelete = { kind: kind, nr: nr, idx: idx };
     $("delText").textContent = kind === "tour"
-      ? "Tour " + nr + " (ohne Einträge) wirklich löschen? Das kann nicht rückgängig gemacht werden."
-      : "Eintrag " + (idx + 1) + " der Tour " + nr + " wirklich löschen? Das kann nicht rückgängig gemacht werden.";
+      ? "Tour " + nr + " (ohne Stops) wirklich löschen? Das kann nicht rückgängig gemacht werden."
+      : "Stop " + (idx + 1) + " der Tour " + nr + " wirklich löschen? Das kann nicht rückgängig gemacht werden.";
     $("delConfirm").hidden = false;
     window.scrollTo(0, 0);
   }
@@ -1830,7 +2088,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     var t = findTour(p.nr);
     if(!t) return;
     if(p.kind === "tour"){
-      if(t.entries.length > 0){ toast("Die Tour hat noch Einträge und wurde nicht gelöscht."); return; }
+      if(t.entries.length > 0){ toast("Die Tour hat noch Stops und wurde nicht gelöscht."); return; }
       store.tours = store.tours.filter(function(x){ return x !== t; });
       if(store.active === t.nr) store.active = "";
       if(detailNr === t.nr) detailNr = "";
@@ -1838,8 +2096,8 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       toast("Tour " + t.nr + " gelöscht.");
     } else {
       if(p.idx >= 0 && p.idx < t.entries.length) t.entries.splice(p.idx, 1);
-      log("admin", "Eintrag " + (p.idx + 1) + " der Tour " + t.nr + " gelöscht");
-      toast("Eintrag gelöscht.");
+      log("admin", "Stop " + (p.idx + 1) + " der Tour " + t.nr + " gelöscht");
+      toast("Stop gelöscht.");
     }
     persist();
     hideExportWarn();
@@ -2037,13 +2295,13 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     return /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function buildCsv(){
-    var rows = [["Tour-Nr","Tourstart","Tourende","Busart","Datum","Uhrzeit","Ausgabe von","Besonderheiten","Geschlecht","Name","Standort","Bemerkung","Anzahl Personen"]];
+    var rows = [["Tour-Nr","Tourstart","Tourende","Busart","Datum","Uhrzeit","Ausgabe von","Besonderheiten","Geschlecht","Name","Standort","Bemerkung","Anzahl Personen","Schlafsack","Isomatte"]];
     store.tours.forEach(function(t){
       if(t.entries.length === 0){
-        rows.push([t.nr, t.start, t.end, busartFor(t), "", "", "", "", "", "", "", "", ""]);
+        rows.push([t.nr, t.start, t.end, busartFor(t), "", "", "", "", "", "", "", "", "", "", ""]);
       }
       t.entries.forEach(function(e){
-        rows.push([t.nr, t.start, t.end, busartFor(t), e.datum, e.uhrzeit, e.ausgabe, e.besonderheiten, e.geschlecht, e.name, e.standort, e.bemerkung, e.anzahl]);
+        rows.push([t.nr, t.start, t.end, busartFor(t), e.datum, e.uhrzeit, e.ausgabe, e.besonderheiten, e.geschlecht, e.name, e.standort, e.bemerkung, e.anzahl, e.schlafsack || "", e.isomatte || ""]);
       });
     });
     return rows.map(function(r){ return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
@@ -2074,8 +2332,8 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     deliverFile("touren_" + stamp + ".csv", "\uFEFF" + csv, "text/csv", "Export erfolgreich.");
   }
   function csvSchlaf(){
-    var rows = [["Datum","Uhrzeit","Name"]];
-    store.schlaefe.forEach(function(e){ rows.push([e.datum, e.uhrzeit, e.name]); });
+    var rows = [["Datum","Uhrzeit","Name","Schlafsack","Isomatte"]];
+    store.schlaefe.forEach(function(e){ rows.push([e.datum, e.uhrzeit, e.name, e.schlafsack || "", e.isomatte || ""]); });
     return rows.map(function(r){ return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
   }
   function stampFile(){
@@ -2157,11 +2415,11 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     if(!nurSchlaf && (store.tours.length > 0 || store.notizen.length > 0)){
       var main = JSON.parse(JSON.stringify(store)); delete main.schlaefe;
       list.push({ name: "tourerfassung_sicherung_" + stamp + ".json", mime: "application/json",
-        content: JSON.stringify({ app: "tourerfassung", dateiversion: "2.25", schema: SCHEMA, gesichert: at, data: main }, null, 2) });
+        content: JSON.stringify({ app: "tourerfassung", dateiversion: "2.34", schema: SCHEMA, gesichert: at, data: main }, null, 2) });
     }
     if(store.schlaefe.length > 0){
       list.push({ name: "tourerfassung_schlafsaecke_sicherung_" + stamp + ".json", mime: "application/json",
-        content: JSON.stringify({ app: "tourerfassung-schlafsaecke", dateiversion: "2.25", schema: SCHEMA, gesichert: at, data: { schlaefe: store.schlaefe } }, null, 2) });
+        content: JSON.stringify({ app: "tourerfassung-schlafsaecke", dateiversion: "2.34", schema: SCHEMA, gesichert: at, data: { schlaefe: store.schlaefe } }, null, 2) });
     }
     log("sicherung", "Sicherung gestartet" + (nurSchlaf ? " (nur Schlafsäcke)" : "") + ": " + list.length + " Datei(en), " + store.tours.length + " Touren, " + store.schlaefe.length + " Schlafsäcke, " + store.notizen.length + " Notizen");
     deliverFiles(list, nurSchlaf ? "Schlafsack-Sicherung gespeichert." : (list.length > 1 ? "Sicherung gespeichert (2 Dateien)." : "Sicherung gespeichert."), function(){
@@ -2181,7 +2439,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
       if(!pendingRestore && !pendingSchlaf){ $("restoreMsg").textContent = "Keine passende Sicherung gefunden."; return; }
       var teile = [];
       if(pendingRestore) teile.push("Touren-Sicherung vom " + (pendingAt || "unbekannt") + ": " + pendingRestore.tours.length + " Touren, " + countEntries(pendingRestore) +
-        " Einträge, " + (pendingRestore.notizen || []).length + " Notizen (aktuell vorhanden: " + store.tours.length + " Touren, " + countEntries(store) + " Einträge)");
+        " Stops, " + (pendingRestore.notizen || []).length + " Notizen (aktuell vorhanden: " + store.tours.length + " Touren, " + countEntries(store) + " Stops)");
       var sl = pendingSchlaf || (pendingRestore && Array.isArray(pendingRestore.schlaefe) ? pendingRestore.schlaefe : null);
       if(sl) teile.push("Schlafsack-Sicherung: " + sl.length + " Schlafsäcke (aktuell vorhanden: " + store.schlaefe.length + ")");
       $("restoreText").textContent = teile.join(". ") + ". Diese Daten werden ersetzt.";
@@ -2234,7 +2492,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     }
     var leer = !!t && !tourHatInhalt(t);
     $("endConfirmText").textContent = leer
-      ? "Diese Tour hat keine Einträge und keine Notizen und wird nicht gespeichert. Tour jetzt verwerfen?"
+      ? "Diese Tour hat keine Stops und keine Notizen und wird nicht gespeichert. Tour jetzt verwerfen?"
       : "Tour jetzt abschließen? Das Tourende wird mit der aktuellen Uhrzeit gespeichert. Danach startet die Sicherung der Daten (abschaltbar unter Konfiguration → Sicherung).";
     $("btnEndeJa").textContent = leer ? "Tour verwerfen" : "Tour abschließen";
     $("endConfirm").hidden = false; window.scrollTo(0, 0);
@@ -2249,8 +2507,21 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
     if(hatteEintraege && store.autoBackup && !readOnly) doBackup();
     else if(hatteEintraege) log("sicherung", "Automatische Sicherung übersprungen (aus oder gesperrt)");
   });
-  $("btnAbbruch").addEventListener("click", function(){ resetForm(); toast("Eingabe abgebrochen."); });
-  $("btnSpeichern").addEventListener("click", saveEntry);
+  $("btnAbbruch").addEventListener("click", function(){ closeEntry(); toast("Eingabe abgebrochen."); });
+  $("btnEntryStart").addEventListener("click", startEntry);
+  function ausgabeCheck(){
+    var an = ($("chkSchlafsack").checked || $("chkIsomatte").checked);
+    var fehlt = an && $("name").value.trim() === "";
+    $("ausgabeNameHint").hidden = !fehlt;
+    return fehlt;
+  }
+  ["chkSchlafsack", "chkIsomatte"].forEach(function(id){
+    $(id).addEventListener("change", function(){
+      if(ausgabeCheck()){ toast("Bitte einen Namen erfassen."); $("name").focus(); }
+    });
+  });
+  $("name").addEventListener("input", function(){ ausgabeCheck(); hideSchlafDup(); });
+  $("btnSpeichern").addEventListener("click", function(){ saveEntry(false); });
   $("btnExport").addEventListener("click", doExport);
   $("btnExportSchlaf").addEventListener("click", doExportSchlaf);
   $("btnCsvTextSchlaf").addEventListener("click", showCsvTextSchlaf);
@@ -2259,14 +2530,27 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
   $("btnWarnOk").addEventListener("click", hideExportWarn);
   $("btnConfig").addEventListener("click", function(){ openConfig(""); });
   $("btnSchlaf").addEventListener("click", openSchlaf);
+  $("btnTouren").addEventListener("click", function(){ tourenOpen = true; render(); window.scrollTo(0, 0); });
+  $("btnTourenZurueck").addEventListener("click", function(){ tourenOpen = false; render(); window.scrollTo(0, 0); });
+  $("btnSchlafTour").addEventListener("click", openSchlaf);
+  function sNameCheck(){
+    var an = $("sChkSchlafsack").checked || $("sChkIsomatte").checked;
+    var fehlt = an && $("sName").value.trim() === "";
+    $("sNameHint").hidden = !fehlt;
+    return fehlt;
+  }
+  ["sChkSchlafsack", "sChkIsomatte"].forEach(function(id){
+    $(id).addEventListener("change", function(){ if(sNameCheck()){ toast("Bitte einen Namen erfassen."); $("sName").focus(); } });
+  });
+  $("sName").addEventListener("input", sNameCheck);
   $("btnNoteNew").addEventListener("click", openNoteForm);
   $("btnNoteAbbruch").addEventListener("click", closeNoteForm);
   $("btnNoteSpeichern").addEventListener("click", saveNote);
   $("btnCfgNotes").addEventListener("click", function(){ configPage = "notizen"; configDirect = false; render(); window.scrollTo(0, 0); });
   $("btnSchlafAbbruch").addEventListener("click", closeSchlaf);
   $("btnSchlafSpeichern").addEventListener("click", function(){ saveSchlaf(false); });
-  $("btnSchlafDupJa").addEventListener("click", function(){ saveSchlaf(true); });
-  $("btnSchlafDupNein").addEventListener("click", function(){ hideSchlafDup(); $("sName").focus(); });
+  $("btnSchlafDupJa").addEventListener("click", function(){ if(dupMode === "stop") saveEntry(true); else saveSchlaf(true); });
+  $("btnSchlafDupNein").addEventListener("click", function(){ hideSchlafDup(); $(dupMode === "stop" ? "name" : "sName").focus(); });
   $("sName").addEventListener("input", hideSchlafDup);
   $("btnConfigLink").addEventListener("click", function(){ openConfig("ausgabe"); });
   $("btnConfigZurueck").addEventListener("click", configBack);
@@ -2350,7 +2634,7 @@ li button.small{padding:7px 12px;font-size:.85rem;margin-top:6px;margin-right:6p
   if($("uhrzeit").type !== "time") $("uhrzeit").placeholder = "HH:MM";
   try{ initTips(); }catch(e){}
   render();
-  if(activeTour()) resetForm();
+  if(activeTour()) resetForm();  // Formular bleibt zu, bis „Neuen Stop erfassen“ gedrückt wird
 })();
 </script>
 </body>
