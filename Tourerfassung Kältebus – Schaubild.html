@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tourerfassung Kältebus – Schaubild</title>
+<meta name="claude:search" content="Technisches Schaubild einer Browser-App zur Tourerfassung: Funktionen, Datenfluss von der Eingabe über die lokale Speicherung bis zum CSV-Export, Datenmodell und Versionsverlauf. Architekturdiagramm mit Erklärungen, dunkelblauer Grund mit roten Akzenten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0a1a2e);--ink:light-dark(#0c1b2c,#eaf2fb);--mut:light-dark(#4a5b6e,#9fb3c8);--card:light-dark(#ffffff,#10253f);--line:light-dark(#cdd8e4,#24405f);--sea:#0a2540;--sky:#8fd3ff;--red:#e30613;--ok:light-dark(#0b7a43,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em}h2{font-size:clamp(24px,3.4vw,34px);font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:44px 0}
+p{max-width:70ch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sea);color:#fff;padding:40px 0 0}
+header h1{font-size:clamp(32px,5vw,52px);font-weight:300}
+header .lead{color:#cfe4f7;font-size:17px}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0 0;padding:12px 0;border-top:1px solid #24405f}
+.nav a{color:var(--sky);text-decoration:none;font-weight:600}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600;margin-bottom:14px}
+</style>
+<header>
+ <div class="wrap">
+  <span class="badge">Stand: 12.12.2026 · Browser-App, lokale Speicherung</span>
+  <h1>Tourerfassung Kältebus: alle Daten bleiben im Browser des Geräts – nur der CSV-Export verlässt es</h1>
+  <p class="lead">Übersicht über Funktionen, Datenstrom und Speicherung. Dieses Schaubild wird mit jeder neuen Version ergänzt (siehe Versionsverlauf unten).</p>
+  <nav class="nav scroll"><a href="#schaubild">Schaubild</a><a href="#funktionen">Funktionen</a><a href="#daten">Datenmodell</a><a href="#versionen">Versionen</a></nav>
+ </div>
+</header>
+
+<style>
+#schaubild{background:var(--sea);color:#eaf2fb;padding-top:24px}
+figure{margin:0}
+.dia{min-width:820px}
+.dia svg{width:100%;height:auto;display:block}
+figcaption{color:#cfe4f7;margin-top:14px;max-width:80ch}
+.key{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:#cfe4f7}
+.key span::before{content:"";display:inline-block;width:26px;height:0;vertical-align:middle;margin-right:8px;border-top:2px solid #8fd3ff}
+.key .d::before{border-top:2px dashed #ffb4b9}.key .r::before{border-top:3px solid #e30613}
+</style>
+<section id="schaubild">
+ <div class="wrap">
+  <h2>Schaubild: Bedienung → Speicherung → Export</h2>
+  <figure>
+   <div class="scroll"><div class="dia">
+   <svg viewBox="0 0 1140 700" role="img" aria-label="Datenfluss der Tourerfassung: Eingaben aus Startseite, Tourerfassung und Konfiguration werden im Browser-Speicher des Geräts abgelegt; GPS und OpenStreetMap liefern Standort und Straßenname; nur der Admin exportiert eine CSV-Datei über das Teilen-Menü in die Dateien-App. Eine zentrale PocketBase-Datenbank ist als Testversion geplant." font-family="Hanken Grotesk, system-ui, sans-serif">
+    <defs>
+     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker>
+     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff5c66"/></marker>
+     <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb4b9"/></marker>
+    </defs>
+
+    <!-- Spaltenköpfe -->
+    <g fill="#8fd3ff" font-size="13" font-weight="700">
+     <text x="30" y="26">1 · BEDIENUNG (Bildschirme)</text>
+     <text x="420" y="26">2 · SPEICHERUNG (Browser des Geräts)</text>
+     <text x="850" y="26">3 · AUSSERHALB DER APP</text>
+    </g>
+
+    <!-- Spalte 1: Bildschirme -->
+    <g font-size="14" fill="#eaf2fb">
+     <rect x="30" y="44" width="300" height="58" rx="10" fill="#12304f" stroke="#8fd3ff"/>
+     <text x="46" y="68" font-weight="700">Startseite</text>
+     <text x="46" y="88" fill="#cfe4f7" font-size="12.5">Tour starten · Bisherige Touren · Konfiguration</text>
+
+     <rect x="30" y="122" width="300" height="196" rx="10" fill="#12304f" stroke="#8fd3ff"/>
+     <text x="46" y="146" font-weight="700">Tour läuft – Eintrag erfassen</text>
+     <g fill="#cfe4f7" font-size="12.5">
+      <text x="46" y="168">Datum + Uhrzeit (automatisch, änderbar)</text>
+      <text x="46" y="186">Geschlecht (Radio) · Name · Besonderheiten</text>
+      <text x="46" y="204">Standort: GPS / manuell, Straßenname,</text>
+      <text x="46" y="222">  Kartenlink, Button „Standort neu ermitteln“</text>
+      <text x="46" y="240">Bemerkung · Anzahl Personen</text>
+      <text x="46" y="258">Ausgabe von: (Dropdown) · Tooltips je Feld</text>
+     </g>
+     <text x="46" y="284" font-size="12.5" font-weight="700">Speichern · Abbruch</text>
+     <text x="46" y="304" font-size="12.5" font-weight="700">Leiste: Tour abschließen</text>
+
+     <rect x="30" y="338" width="300" height="58" rx="10" fill="#12304f" stroke="#8fd3ff"/>
+     <text x="46" y="362" font-weight="700">Bisherige Touren</text>
+     <text x="46" y="382" fill="#cfe4f7" font-size="12.5">Klick → Tourdetails (nur lesen)</text>
+
+     <rect x="30" y="416" width="300" height="58" rx="10" fill="#12304f" stroke="#8fd3ff"/>
+     <text x="46" y="440" font-weight="700">Konfiguration</text>
+     <text x="46" y="460" fill="#cfe4f7" font-size="12.5">Liste „Ausgabe von“ bearbeiten</text>
+
+     <rect x="30" y="494" width="300" height="150" rx="10" fill="#3a0a10" stroke="#e30613" stroke-width="2"/>
+     <text x="46" y="518" font-weight="700" fill="#fff">Admin-Modus (rot, mit Anmeldung)</text>
+     <g fill="#ffd6d9" font-size="12.5">
+      <text x="46" y="540">Touren und Einträge löschen</text>
+      <text x="46" y="558">Tourzähler bearbeiten</text>
+      <text x="46" y="576">Busart je Monat konfigurieren</text>
+      <text x="46" y="594">Export CSV – nur wenn alle Touren</text>
+      <text x="46" y="612">  abgeschlossen sind</text>
+     </g>
+    </g>
+
+    <!-- Spalte 2: Speicher -->
+    <rect x="410" y="44" width="360" height="600" rx="14" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
+    <text x="430" y="70" font-size="13" fill="#cfe4f7">Lokal im Browser (bleibt bei neuer Version erhalten)</text>
+    <g font-size="14" fill="#eaf2fb">
+     <rect x="430" y="84" width="320" height="88" rx="8" fill="#12304f"/>
+     <text x="446" y="108" font-weight="700">Touren</text>
+     <text x="446" y="128" font-size="12.5" fill="#cfe4f7">Tour-Nr (0001/26), Tourstart, Tourende,</text>
+     <text x="446" y="146" font-size="12.5" fill="#cfe4f7">Status offen / abgeschlossen</text>
+     <text x="446" y="164" font-size="12.5" fill="#cfe4f7">1 Tour → viele Einträge</text>
+
+     <rect x="430" y="186" width="320" height="108" rx="8" fill="#12304f"/>
+     <text x="446" y="210" font-weight="700">Einträge</text>
+     <text x="446" y="230" font-size="12.5" fill="#cfe4f7">Datum, Uhrzeit, Geschlecht, Name,</text>
+     <text x="446" y="248" font-size="12.5" fill="#cfe4f7">Besonderheiten, Standort + Koordinaten,</text>
+     <text x="446" y="266" font-size="12.5" fill="#cfe4f7">Straßenname, Bemerkung, Anzahl Personen,</text>
+     <text x="446" y="284" font-size="12.5" fill="#cfe4f7">Ausgabe von</text>
+
+     <rect x="430" y="308" width="320" height="58" rx="8" fill="#12304f"/>
+     <text x="446" y="332" font-weight="700">Tourzähler</text>
+     <text x="446" y="352" font-size="12.5" fill="#cfe4f7">fortlaufend, beginnt jedes Jahr bei 0001</text>
+
+     <rect x="430" y="380" width="320" height="58" rx="8" fill="#12304f"/>
+     <text x="446" y="404" font-weight="700">Liste „Ausgabe von“</text>
+     <text x="446" y="424" font-size="12.5" fill="#cfe4f7">z. B. Schlafsack, Decke …</text>
+
+     <rect x="430" y="452" width="320" height="58" rx="8" fill="#12304f"/>
+     <text x="446" y="476" font-weight="700">Busart je Monat</text>
+     <text x="446" y="496" font-size="12.5" fill="#cfe4f7">Nov–März Kältebus · Apr–Okt Hitzebus</text>
+
+     <rect x="430" y="524" width="320" height="58" rx="8" fill="#12304f"/>
+     <text x="446" y="548" font-weight="700">Admin-Zugang</text>
+     <text x="446" y="568" font-size="12.5" fill="#cfe4f7">Benutzer „Sascha“</text>
+    </g>
+
+    <!-- Spalte 3: extern -->
+    <g font-size="14" fill="#eaf2fb">
+     <rect x="850" y="122" width="260" height="58" rx="10" fill="#12304f" stroke="#cfe4f7" stroke-dasharray="2 3"/>
+     <text x="866" y="146" font-weight="700">GPS des Telefons</text>
+     <text x="866" y="166" font-size="12.5" fill="#cfe4f7">liefert Koordinaten</text>
+
+     <rect x="850" y="196" width="260" height="58" rx="10" fill="#12304f" stroke="#cfe4f7" stroke-dasharray="2 3"/>
+     <text x="866" y="220" font-weight="700">OpenStreetMap-Adressdienst</text>
+     <text x="866" y="240" font-size="12.5" fill="#cfe4f7">Koordinaten ↔ Straßenname</text>
+
+     <rect x="850" y="270" width="260" height="48" rx="10" fill="#12304f" stroke="#cfe4f7" stroke-dasharray="2 3"/>
+     <text x="866" y="299" font-weight="700">OSM-Karte (nur Link)</text>
+
+     <rect x="850" y="494" width="260" height="66" rx="10" fill="#12304f" stroke="#e30613" stroke-width="2"/>
+     <text x="866" y="518" font-weight="700">CSV-Datei inkl. Busart</text>
+     <text x="866" y="540" font-size="12.5" fill="#cfe4f7">Teilen-Menü → Dateien-App</text>
+
+     <rect x="850" y="590" width="260" height="70" rx="10" fill="none" stroke="#ffb4b9" stroke-dasharray="6 5"/>
+     <text x="866" y="614" font-weight="700" fill="#ffd6d9">PocketBase (geplant)</text>
+     <text x="866" y="634" font-size="12.5" fill="#ffd6d9">zentrale Datenbank auf dem</text>
+     <text x="866" y="650" font-size="12.5" fill="#ffd6d9">Webserver – erst Testversion</text>
+    </g>
+
+    <!-- Pfeile Bedienung → Speicher -->
+    <g stroke="#8fd3ff" stroke-width="2" fill="none" marker-end="url(#a)">
+     <path d="M330 73 H385 V108 H428"/>
+     <path d="M330 220 H428"/>
+     <path d="M330 300 H398 V140 H428"/>
+     <path d="M330 428 H428"/>
+     <path d="M330 500 H428"/>
+    </g>
+    <path d="M428 160 H370 V367 H332" stroke="#8fd3ff" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+    <g font-size="11.5" fill="#8fd3ff">
+     <text x="338" y="66">startet Tour</text>
+     <text x="340" y="213">speichert</text>
+     <text x="336" y="294">schließt ab</text>
+     <text x="340" y="421">bearbeitet</text>
+     <text x="340" y="493">verwaltet</text>
+     <text x="336" y="388">liest</text>
+    </g>
+
+    <!-- extern → Eintrag -->
+    <g stroke="#8fd3ff" stroke-width="2" fill="none">
+     <path d="M850 151 H800 V196 H770" marker-end="url(#a)"/>
+     <path d="M850 225 H800 V238 H770" marker-end="url(#a)" marker-start="url(#a)"/>
+     <path d="M850 294 H800 V270 H770" stroke-dasharray="5 4" marker-end="url(#a)"/>
+    </g>
+    <g font-size="11.5" fill="#8fd3ff">
+     <text x="778" y="114">Position</text>
+     <text x="776" y="262">Straße / Koord.</text>
+    </g>
+
+    <!-- Export -->
+    <path d="M750 230 H820 V527 H848" stroke="#ff5c66" stroke-width="3" fill="none" marker-end="url(#ar)"/>
+    <path d="M330 620 H350 V666 H820 V527" stroke="#ff5c66" stroke-width="3" fill="none"/>
+    <text x="812" y="470" font-size="11.5" fill="#ff8a91" transform="rotate(-90 812 470)">Export (Admin)</text>
+
+    <!-- geplant -->
+    <path d="M770 625 H848" stroke="#ffb4b9" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#ad)" marker-start="url(#ad)"/>
+    <text x="866" y="684" font-size="11.5" fill="#ffb4b9">soll Browser-Speicher ersetzen</text>
+   </svg>
+   </div></div>
+   <figcaption>Durchgezogene blaue Pfeile: Datenstrom innerhalb der App. Rot: der einzige Weg, auf dem Daten das Gerät verlassen – der CSV-Export im Admin-Modus. Gestrichelt rosa: geplante Umstellung auf eine zentrale PocketBase-Datenbank (Testversion).</figcaption>
+   <div class="key"><span>Datenstrom in der App</span><span class="r">Export aus dem Gerät</span><span class="d">geplant</span></div>
+  </figure>
+ </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h3{font-size:19px}
+.card ul{margin:0;padding-left:1.1em}.card li{margin:4px 0}
+.card.adm{border-color:var(--red)}
+</style>
+<section id="funktionen">
+ <div class="wrap">
+  <h2>Funktionen im aktuellen Stand</h2>
+  <p>Die App läuft als selbst gehostete Webseite im Browser, auf iPhone, Android und PC. Ein Dateiname mit Versionsnummer kennzeichnet jeden Stand.</p>
+  <div class="grid" id="fn"></div>
+ </div>
+</section>
+
+<style>
+#daten{background:var(--card);border-block:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;margin-top:16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mut);font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section id="daten">
+ <div class="wrap">
+  <h2>Datenmodell: was wo gespeichert wird</h2>
+  <table class="stack">
+   <thead><tr><th>Datensatz</th><th>Felder</th><th>Herkunft</th><th>Im Export</th></tr></thead>
+   <tbody id="dm"></tbody>
+  </table>
+ </div>
+</section>
+
+<style>
+.tl{list-style:none;margin:20px 0 0;padding:0;border-left:3px solid var(--line)}
+.tl li{position:relative;padding:0 0 22px 22px}
+.tl li::before{content:"";position:absolute;left:-9px;top:5px;width:15px;height:15px;border-radius:50%;background:var(--bg);border:3px solid var(--mut)}
+.tl li.now::before{border-color:var(--red);background:var(--red)}
+.tl li.plan::before{border-style:dashed}
+.tl b{display:block;font-size:18px}
+.tl small{color:var(--mut);font-size:14px}
+.note{color:var(--mut);font-size:14px;margin-top:6px}
+footer{padding:28px 0 40px;color:var(--mut);font-size:14px}
+</style>
+<section id="versionen">
+ <div class="wrap">
+  <h2>Versionsverlauf</h2>
+  <p>Jede neue Version bekommt hier einen Eintrag; das Schaubild oben zeigt immer den neuesten Stand.</p>
+  <ol class="tl" id="tl"></ol>
+  <p class="note">Die früheren Stufen sind aus dem Entwicklungsverlauf zusammengefasst; exakte Versionsnummern werden ab der nächsten Version mitgeführt.</p>
+ </div>
+</section>
+<footer><div class="wrap">Tourerfassung Kältebus · Schaubild Stand 12.12.2026</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fn=[
+ {t:'Touren',l:['Tour starten mit fortlaufender Nr. (0001/26, jedes Jahr neu)','Mehrere Einträge pro Tour','Tour abschließen über die Leiste','Tourstart und Tourende als eigene Felder']},
+ {t:'Eintrag erfassen',l:['Datum und Uhrzeit automatisch, änderbar','Geschlecht, Name, Besonderheiten, Bemerkung, Anzahl Personen','„Ausgabe von:“ als Dropdown','Tooltip über jedem Feld','Speichern oder Abbruch']},
+ {t:'Standort',l:['GPS des Telefons, sonst manuelle Eingabe','Straßenname automatisch über OpenStreetMap','Manuelle Änderung passt die Koordinaten an','Button „Standort neu ermitteln“','Link zur Karte (keine eingebettete Karte)']},
+ {t:'Bisherige Touren',l:['Liste aller Touren','Klick öffnet Tourdetails, nicht editierbar']},
+ {t:'Konfiguration',l:['Liste „Ausgabe von“ bearbeiten','Button „Admin-Modus“ ganz unten, abgesetzt']},
+ {t:'Admin-Modus',adm:1,l:['Anmeldung, Bildschirm rot','Touren und Einträge löschen','Tourzähler bearbeiten','Busart je Monat konfigurieren','CSV-Export – erst sichtbar, wenn alle Touren abgeschlossen sind']},
+ {t:'Robustheit und Gestaltung',l:['Daten bleiben bei neuer Version erhalten','Läuft auf allen Plattformen im Browser','Kältebus-Bild als Hintergrund','DRK- und Kontaktnetz-Logo in der Kopfzeile']}
+];
+document.getElementById('fn').innerHTML=fn.map(c=>`<div class="card${c.adm?' adm':''}"><h3>${esc(c.t)}</h3><ul>${c.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+
+const dm=[
+ ['Tour','Tour-Nr, Tourstart, Tourende, Status','automatisch beim Start / Abschluss','ja'],
+ ['Eintrag','Datum, Uhrzeit, Geschlecht, Name, Besonderheiten, Standort, Koordinaten, Straßenname, Bemerkung, Anzahl Personen, Ausgabe von','Eingabe, GPS, OpenStreetMap','ja'],
+ ['Busart','Kältebus / Hitzebus','aus Monat des Tourstarts + Konfiguration','ja (nur im Export)'],
+ ['Tourzähler','letzte vergebene Nummer je Jahr','automatisch, im Admin-Modus änderbar','nein'],
+ ['Liste „Ausgabe von“','Bezeichnungen (z. B. Schlafsack)','Konfiguration','nein'],
+ ['Busart je Monat','Zuordnung Monat → Busart','Admin-Modus','nein'],
+ ['Admin-Zugang','Benutzername, Anmeldedaten','fest hinterlegt','nein']
+];
+document.getElementById('dm').innerHTML=dm.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+const tl=[
+ {v:'Ausgangsidee',d:'Android-App (Kotlin) mit Speicherung in einer Datei und CSV-Export'},
+ {v:'Umstieg auf Browser-App',d:'Bedienung im Browser; Export per Teilen-Menü in die Dateien-App'},
+ {v:'Touren mit mehreren Einträgen',d:'Startseite mit Tourstart, Tour abschließen, Tourdetails nur lesend, Prüfung offener Touren beim Export'},
+ {v:'Konfiguration und Standort',d:'Liste „Ausgabe von“, Straßenname über OpenStreetMap, Kartenlink statt eingebetteter Karte'},
+ {v:'Neue Felder',d:'Geschlecht, Anzahl Personen, Tooltips, Busart je Monat (nur im Export)'},
+ {v:'Admin-Modus und Robustheit',d:'Löschen, Tourzähler, Export nur für Admin, roter Bildschirm; Daten überstehen neue Versionen'},
+ {v:'Aktueller Stand · 12.12.2026',d:'Gestaltung mit Kältebus-Hintergrund, DRK- und Kontaktnetz-Logo',now:1},
+ {v:'Geplant: PocketBase-Testversion',d:'Zentrale Datenbank auf dem Webserver statt Speicherung im Browser',plan:1}
+];
+document.getElementById('tl').innerHTML=tl.map(x=>`<li class="${x.now?'now':x.plan?'plan':''}"><b>${esc(x.v)}</b><small>${esc(x.d)}</small></li>`).join('');
+}
+</script>
+</body>
+</html>
