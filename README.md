@@ -2,7 +2,7 @@ Tourplanung
 Tourerfassung Kältebus – Links
 ==============================
 
-STARTSEITE
+Startseite Tourerfassung
 https://saschalutz1975.github.io/tourerfassung/index.html
 
 Klickanleitung Tourerfassung.pdf
